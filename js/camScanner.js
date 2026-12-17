@@ -1,4 +1,6 @@
-var banhsbao = JSON.parse($response.body);
+var banhsbao = {};
+try { banhsbao = JSON.parse(($response && $response.body) || '{}'); } catch (e) { banhsbao = {}; }
+banhsbao.data = banhsbao.data || {};
 const vipa = '/purchase/cs/query_property';
 const vipb = '/queryProperty';
 const tqzx = '/getPrivilegeItem';
@@ -51,6 +53,7 @@ if ($request.url.indexOf(vipa) != -1){
 }
 
 if ($request.url.indexOf(vipb) != -1){
+    banhsbao.data.ar_property = banhsbao.data.ar_property || {};
     banhsbao.data.ar_property["psnl_vip_property"] = (vip);
 }
 

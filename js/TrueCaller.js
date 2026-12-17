@@ -82,4 +82,8 @@ switch ($request.url) {
         }
     break;
 }
-$done({body: JSON.stringify(obj)});
+if (!obj) {
+    $done({});
+} else {
+    $done({body: JSON.stringify(obj)});
+}
