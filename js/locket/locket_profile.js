@@ -89,7 +89,9 @@ function unlockMoments(target) {
   }
 }
 
-if (url.includes('changeProfileInfo')) {
+const isRequest = (typeof $response === 'undefined');
+
+if (isRequest && url.includes('changeProfileInfo')) {
   $done({
     response: {
       status: 200,
@@ -115,9 +117,11 @@ if (url.includes('changeProfileInfo')) {
       })
     }
   });
-} else {
-  let body = (typeof $response !== 'undefined' && $response && $response.body) ? $response.body : null;
-  if (body) {
+} else if (!isRequest) {
+  let body = ($response && $response.body) ? $response.body : null;
+  if (!body) {
+    $done({});
+  } else {
     try {
       let obj = JSON.parse(body);
       injectBadge(obj);
@@ -129,7 +133,11 @@ if (url.includes('changeProfileInfo')) {
       obj.is_subscriber = true;
       obj.show_badge = true;
       body = JSON.stringify(obj);
-    } catch (e) {}
+      $done({ body: body });
+    } catch (e) {
+      $done({});
+    }
   }
-  $done({ body: body });
+} else {
+  $done({});
 }
