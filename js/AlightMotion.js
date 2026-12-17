@@ -1,4 +1,5 @@
-var objc = JSON.parse($response.body);
+var objc = {};
+try { objc = JSON.parse(($response && $response.body) || "{}"); } catch (e) { objc = {}; }
 
 objc = {
     "result": {

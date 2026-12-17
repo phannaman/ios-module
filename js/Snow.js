@@ -1,5 +1,12 @@
-var duyvinh09 = JSON.parse($response.body);
-const ua = $request.headers["User-Agent"] || $request.headers["user-agent"];
+let duyvinh09 = {};
+try {
+  duyvinh09 = JSON.parse(($response && $response.body) || "{}");
+} catch (e) {
+  duyvinh09 = {};
+}
+const ua = ($request && $request.headers)
+  ? ($request.headers["User-Agent"] || $request.headers["user-agent"] || "")
+  : "";
 const times = Date.now();
 
 const list = {

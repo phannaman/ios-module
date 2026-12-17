@@ -1,4 +1,5 @@
-var obj = JSON.parse($response.body);
+var obj = {};
+try { obj = JSON.parse(($response && $response.body) || "{}"); } catch (e) { obj = {}; }
 
 obj= {
     "is_valid_device" : true,

@@ -1,6 +1,10 @@
 // SoundCloud Go+ Unlock Script
-var body = $response.body;
-var obj = JSON.parse(body);
+var body = (typeof $response !== "undefined" && $response && $response.body) ? $response.body : "";
+if (!body) {
+    $done({});
+} else {
+var obj = {};
+try { obj = JSON.parse(body); } catch (e) { obj = {}; }
 
 // Cập nhật thông tin gói "SoundCloud Go+"
 obj.plan = {
@@ -65,3 +69,4 @@ obj.features = [
 // Chuyển đổi đối tượng thành JSON và gửi phản hồi
 body = JSON.stringify(obj);
 $done({ body });
+}
