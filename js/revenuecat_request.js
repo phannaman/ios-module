@@ -1,9 +1,14 @@
-const _vscoUa = (typeof $request !== "undefined" && $request && $request.headers)
-  ? ($request.headers["User-Agent"] || $request.headers["user-agent"] || "")
-  : "";
+const _rcHeaders = (typeof $request !== "undefined" && $request && $request.headers) ? $request.headers : {};
+const _rcUa = _rcHeaders["User-Agent"] || _rcHeaders["user-agent"] || "";
 
-if (!_vscoUa.toLowerCase().includes("vsco")) {
-  $done({});
+if (!_rcUa.toLowerCase().includes("vsco")) {
+  delete _rcHeaders["If-None-Match"];
+  delete _rcHeaders["if-none-match"];
+  delete _rcHeaders["If-Modified-Since"];
+  delete _rcHeaders["if-modified-since"];
+  delete _rcHeaders["X-RevenueCat-ETag"];
+  delete _rcHeaders["x-revenuecat-etag"];
+  $done({ headers: _rcHeaders });
 } else {
 let obj = {
     "request_date_ms": 1105233005000,
