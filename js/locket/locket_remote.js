@@ -44,7 +44,8 @@ const popupConfig = {
 // =============================================================================
 const widgetFrameConfig = {
   "uid": "custom_frame_hexden",
-  "url": "https://i.ibb.co/1Yt1Dzzy/Shin-chan-1.png", // Dán link ảnh khung viền PNG trong suốt vào đây
+  // Dùng CDN Google Play (tin cậy) thay cho host ảnh bên thứ ba; bạn có thể thay bằng link ảnh do bạn tự host.
+  "url": "https://play-lh.googleusercontent.com/eRZLg00mAQGayCrFjDBklPIpW3qFHcmUs8PUQA4z7hVe-cDKMcRqecVHONAIexJGJZM", // Link ảnh khung viền PNG trong suốt
   "placement": "below", // "below" (nằm dưới) hoặc "above" (nằm đè lên viền widget)
   "use_local_time_zone": true,
   "start_at": "2020-01-01T00:00:00",

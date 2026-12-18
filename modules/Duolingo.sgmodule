@@ -1,0 +1,20 @@
+#!name=Duolingo Super Unlock
+#!desc=Mở khóa Super Duolingo (có thể không hoạt động nếu Duolingo đã fix TLS Pinning hoặc đổi API endpoint).
+#!homepage=https://github.com/phannaman/ios-module
+#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/Duolingo.sgmodule
+
+[General]
+force-http-engine-hosts = *duolingo.com
+
+[Rule]
+DOMAIN-SUFFIX,duolingo.com,Proxy
+DOMAIN-SUFFIX,duolingo.cn,Proxy
+DOMAIN-SUFFIX,duolingo.eu,Proxy
+DOMAIN-SUFFIX,duolingo.io,Proxy
+DOMAIN-SUFFIX,duolingo.tech,Proxy
+
+[Script]
+Duolingo_Super = type=http-response,pattern=^https:\/\/(ios-api-2|goals-api|ios-api-cf)\.duolingo\.com\/.*users.*,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/Duolingo.js?v=20261217,requires-body=true,timeout=10
+
+[MITM]
+hostname = %APPEND% ios-api-2.duolingo.com, goals-api.duolingo.com, ios-api-cf.duolingo.com

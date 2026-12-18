@@ -1,0 +1,11 @@
+#!name=Meitu XiuXiu VIP
+#!desc=Mở khóa tính năng VIP Meitu XiuXiu trên Shadowrocket.
+#!author=phannaman
+#!homepage=https://github.com/phannaman/ios-module
+#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/Meitu.sgmodule
+
+[Script]
+Meitu = type=http-response,pattern=^https?:\/\/(h5|api)\.xiuxiu\.meitu\.com\/v\d\/(h\d\/vip|vip|user)\/,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/MeiTuXiuXiu.js?v=20261217,requires-body=1
+
+[MITM]
+hostname = %APPEND% h5.xiuxiu.meitu.com, api.xiuxiu.meitu.com

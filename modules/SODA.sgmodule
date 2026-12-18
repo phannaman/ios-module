@@ -1,0 +1,11 @@
+#!name=SODA VIP
+#!desc=Mở khóa gói VIP SODA trên Shadowrocket.
+#!author=phannaman
+#!homepage=https://github.com/phannaman/ios-module
+#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/SODA.sgmodule
+
+[Script]
+Soda = type=http-response,pattern=^https?:\/\/purchase-soda-api\.snow\.me\/v\d\/purchase\/subscription\/subscriber\/status,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/Soda.js?v=20261217,requires-body=true,max-size=-1,timeout=60
+
+[MITM]
+hostname = %APPEND% purchase-soda-api.snow.me

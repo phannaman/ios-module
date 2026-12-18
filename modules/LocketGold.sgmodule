@@ -1,15 +1,19 @@
 #!name=Locket Gold VIP (Complete)
-#!desc=Mở khóa Locket Gold VIP, huy hiệu Gold, ảnh/AI moments và Remote Config cho Shadowrocket.
+#!desc=Mở khóa Locket Gold VIP, huy hiệu Gold, ảnh/AI moments và Remote Config cho Shadowrocket. Không gửi dữ liệu ra server bên thứ ba.
 #!author=phannaman
-#!url=https://raw.githubusercontent.com/phannaman/ios-module/main/modules/LocketGold.sgmodule
+#!homepage=https://github.com/phannaman/ios-module
+#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/LocketGold.sgmodule
 
 [Script]
-Locket_DeleteHeader = type=http-request,pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers),script-path=https://raw.githubusercontent.com/phannaman/ios-module/main/js/locket/deleteHeader.js,timeout=60
-Locket_RemoteConfig_Header = type=http-request,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/[^\/]+\/.+,script-path=https://raw.githubusercontent.com/phannaman/ios-module/main/js/locket/deleteHeader.js,timeout=60
-Locket_RevenueCat = type=http-response,pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts$|subscribers\/[^/]+$),script-path=https://raw.githubusercontent.com/phannaman/ios-module/main/js/locket/locketgold.js,requires-body=true,max-size=-1,timeout=60
-Locket_RemoteConfig = type=http-response,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/[^\/]+\/.+,script-path=https://raw.githubusercontent.com/phannaman/ios-module/main/js/locket/locket_remote.js,requires-body=true,max-size=-1,timeout=60
-Locket_Badge = type=http-request,pattern=^https:\/\/api\.locketcamera\.com\/changeProfileInfo,script-path=https://raw.githubusercontent.com/phannaman/ios-module/main/js/locket/locket_profile.js,timeout=60
-Locket_Profile = type=http-response,pattern=^https:\/\/api\.locketcamera\.com\/.+,script-path=https://raw.githubusercontent.com/phannaman/ios-module/main/js/locket/locket_profile.js,requires-body=true,max-size=-1,timeout=60
+Locket_DeleteHeader = type=http-request,pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers),script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/locket/deleteHeader.js?v=20261217,timeout=60
+Locket_RemoteConfig_Header = type=http-request,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/[^\/]+\/.+,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/locket/deleteHeader.js?v=20261217,timeout=60
+Locket_RevenueCat = type=http-response,pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts$|subscribers\/[^/]+$),script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/locket/locketgold.js?v=20261217,requires-body=true,max-size=-1,timeout=60
+Locket_RemoteConfig = type=http-response,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/[^\/]+\/.+,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/locket/locket_remote.js?v=20261217,requires-body=true,max-size=-1,timeout=60
+Locket_Badge = type=http-request,pattern=^https:\/\/api\.locketcamera\.com\/changeProfileInfo,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/locket/locket_profile.js?v=20261217,timeout=60
+Locket_Profile = type=http-response,pattern=^https:\/\/api\.locketcamera\.com\/.+,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/locket/locket_profile.js?v=20261217,requires-body=true,max-size=-1,timeout=60
+# AI mặc định đã mở qua Remote Config + RevenueCat (không gửi ảnh ra server lạ).
+# Nếu có server AI riêng: điền AI_SERVER_URL trong js/locket/locket_ai.js rồi bỏ comment dòng dưới:
+# Locket_AI = type=http-request,pattern=^https:\/\/(api|cdn)\.locketcamera\.com\/.+(moments|upload|post|moment),script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/locket/locket_ai.js?v=20261217,requires-body=true,binary-body-mode=true,timeout=60
 
 [MITM]
 hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com

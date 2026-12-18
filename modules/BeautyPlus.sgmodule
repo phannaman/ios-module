@@ -1,0 +1,11 @@
+#!name=BeautyPlus VIP
+#!desc=Mở khóa tính năng VIP BeautyPlus trên Shadowrocket.
+#!author=phannaman
+#!homepage=https://github.com/phannaman/ios-module
+#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/BeautyPlus.sgmodule
+
+[Script]
+BeautyPlus = type=http-response,pattern=^https:\/\/(api\.mr\.pixocial\.com\/v1\/manual_unlock|newbeee-api\.beautyplus\.com\/api\/v1\/asset\/balance),script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/BeautyPlus.js?v=20261217,requires-body=true,max-size=-1,timeout=60
+
+[MITM]
+hostname = %APPEND% api.mr.pixocial.com, newbeee-api.beautyplus.com
