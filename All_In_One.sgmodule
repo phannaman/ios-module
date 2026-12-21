@@ -141,7 +141,7 @@ Locket_RemoteConfig_Header = type=http-request,pattern=^https?:\/\/firebaseremot
 Locket_RevenueCat = type=http-response,pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers\/[^/?]+)(\?.*)?$,script-path=https://ios-module.pages.dev/js/locket/locketgold.js?v=20261221,requires-body=true,max-size=-1,timeout=60
 Locket_RemoteConfig = type=http-response,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/[^\/]+\/.+,script-path=https://ios-module.pages.dev/js/locket/locket_remote.js?v=20261221,requires-body=true,max-size=-1,timeout=60
 Locket_Badge = type=http-request,pattern=^https:\/\/api\.locketcamera\.com\/changeProfileInfo,script-path=https://ios-module.pages.dev/js/locket/locket_profile.js?v=20261221,requires-body=true,timeout=60
-Locket_Profile = type=http-response,pattern=^https:\/\/api\.locketcamera\.com\/.+,script-path=https://ios-module.pages.dev/js/locket/locket_profile.js?v=20261221dbg1,requires-body=true,max-size=-1,timeout=60
+Locket_Profile = type=http-response,pattern=^https:\/\/api\.locketcamera\.com\/.+,script-path=https://ios-module.pages.dev/js/locket/locket_profile.js?v=20261221r1,requires-body=true,max-size=-1,timeout=60
 # Locket AI mặc định đã mở qua Remote Config + RevenueCat (không gửi ảnh ra server lạ).
 # Nếu có server AI riêng: điền AI_SERVER_URL trong js/locket/locket_ai.js rồi bỏ comment dòng dưới:
 # Locket_AI = type=http-request,pattern=^https:\/\/(api|cdn)\.locketcamera\.com\/.+(moments|upload|post|moment),script-path=https://ios-module.pages.dev/js/locket/locket_ai.js?v=20261221,requires-body=true,binary-body-mode=true,timeout=60

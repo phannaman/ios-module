@@ -218,20 +218,12 @@
   const respStatus = typeof $response.status === 'number'
     ? $response.status
     : (typeof $response.statusCode === 'number' ? $response.statusCode : 200);
-  const rawBody = ($response && typeof $response.body === 'string') ? $response.body : '';
-
-  if (/generateFilteredImage|generateFilter|holiday|photobooth/i.test(url)) {
-    try {
-      console.log('[GEN_FILTER_DBG] url=' + url + ' status=' + respStatus + ' body=' + rawBody.slice(0, 1800));
-    } catch (e) {}
-  }
-
   if (respStatus >= 400) {
     $done({});
     return;
   }
 
-  const body = rawBody;
+  const body = ($response && typeof $response.body === 'string') ? $response.body : '';
   if (!body || !body.trim()) {
     $done({});
     return;
