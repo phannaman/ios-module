@@ -1,19 +1,51 @@
 /**
  * =============================================================================
  *   🚀 LOCKET GOLD VIP - FIREBASE REMOTE CONFIG SCRIPT
- *   Tác giả: HexDen ( Văn Nguyên )
+ *   Tác giả: HexDen ( Văn Nguyên ) — Hardened & Isolated
  *   Hỗ trợ: https://locket.com
  * =============================================================================
  */
 
-let obj = {};
-try {
-  obj = JSON.parse($response.body || '{}');
-} catch (e) {
-  obj = {};
-}
+(function () {
+  const req = (typeof $request !== 'undefined' && $request) ? $request : {};
+  const reqUrl = String(req.url || '');
+  const reqHeaders = req.headers || {};
+  const bundleId = String(reqHeaders['X-Ios-Bundle-Identifier'] || reqHeaders['x-ios-bundle-identifier'] || '');
+  const ua = String(reqHeaders['User-Agent'] || reqHeaders['user-agent'] || '');
 
-obj.entries = obj.entries || {};
+  // Cô lập theo app Locket: không ghi đè Remote Config của ứng dụng khác dùng Firebase.
+  if (reqUrl && /\/projects\/([^/]+)\//i.test(reqUrl)) {
+    const isLocketProject = /\/projects\/(641029076083|[^/]*locket[^/]*)\//i.test(reqUrl);
+    const isLocketClient = /com\.locket\.Locket/i.test(bundleId) || /\blocket\b/i.test(ua);
+    if (!isLocketProject && !isLocketClient) {
+      $done({});
+      return;
+    }
+  }
+
+  const resp = (typeof $response !== 'undefined' && $response) ? $response : null;
+  if (!resp) {
+    $done({});
+    return;
+  }
+  const respStatus = typeof resp.status === 'number' ? resp.status : (typeof resp.statusCode === 'number' ? resp.statusCode : 200);
+  if (respStatus >= 400) {
+    $done({});
+    return;
+  }
+
+  let obj = {};
+  try {
+    obj = JSON.parse(resp.body || '{}');
+  } catch (e) {
+    obj = {};
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || obj.error) {
+    $done({});
+    return;
+  }
+
+  obj.entries = (obj.entries && typeof obj.entries === 'object' && !Array.isArray(obj.entries)) ? obj.entries : {};
 
 // =============================================================================
 // 📢 PHẦN 1: THÔNG BÁO POPUP KHI LÊN GOLD THÀNH CÔNG
@@ -2921,9 +2953,10 @@ remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
 remoteEntries['overlay_dynamic_captions'] = JSON.stringify(overlayDynamicCaptions);
 remoteEntries['overlay_items'] = JSON.stringify(overlayItems);
 
-// Gán toàn bộ vào phản hồi trả về cho ứng dụng Locket
-Object.assign(obj.entries, remoteEntries);
+// Hợp nhất giữ nguyên các key gốc khác từ server, chỉ áp dụng tập key Gold/AI/UI
+obj.entries = Object.assign({}, obj.entries, remoteEntries);
 obj['state'] = "UPDATE";
 obj['Attention'] = "Welcome to LocketGold.";
 
 $done({ body: JSON.stringify(obj) });
+})();

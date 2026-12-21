@@ -1,81 +1,86 @@
 /**
  * =============================================================================
- *   NhacCuaTui VIP Unlock — Hardened
- *   Gốc: js/nhaccuatui.js (4 dòng) từ repo tham chiếu
- *   Thay đổi: ép buộc HTTPS, timeout, chỉ sửa JSON response, an toàn khi parse lỗi.
- *   Pattern bao quát các endpoint user/profile/vip thường gặp của NhacCuaTui.
- *   Nếu endpoint thực tế khác, người dùng có thể chỉnh pattern trong module.
+ *   NhacCuaTui VIP Unlock — Fixed & Hardened
+ *   - Sửa bug ngược logic is_vip_expired (không gán thành true/date tương lai).
+ *   - Hỗ trợ chính xác timestamp số (s/ms), string date, boolean trên obj & obj.data.
  * =============================================================================
  */
 
 (function () {
-  if (typeof $response === "undefined" || !$response || !$response.body) {
-    $done({});
-    return;
-  }
-
-  let body;
-  try {
-    body = $response.body;
-  } catch (e) {
+  if (typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body.trim()) {
     $done({});
     return;
   }
 
   let obj;
   try {
-    obj = JSON.parse(body);
+    obj = JSON.parse($response.body);
   } catch (e) {
     $done({});
     return;
   }
 
-  if (!obj || typeof obj !== "object") {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
     $done({});
     return;
   }
 
-  // Unlock VIP - common fields in NhacCuaTui responses
-  const vipFields = [
-    "vipExpire",
-    "vip_expire",
-    "vip_expire_time",
-    "vipExpireTime",
-    "isVIP",
-    "is_vip",
-    "isVip",
-    "vip",
-    "vip_status",
-    "vipStatus",
-    "is_vip_expired",
-    "vip_type",
-    "vipType",
-  ];
+  const futureDateStr = "2099-12-31 23:59:59";
+  const futureEpochSec = 4102444799;
+  const futureEpochMs = 4102444799000;
 
-  for (const field of vipFields) {
-    if (obj.hasOwnProperty(field)) {
-      if (typeof obj[field] === "string" || typeof obj[field] === "number") {
-        if (field.toLowerCase().includes("expire") || field.toLowerCase().includes("time")) {
-          obj[field] = "2099-12-31 23:59:59";
+  const expireFields = ["vipExpire", "vip_expire", "vip_expire_time", "vipExpireTime"];
+  const activeBoolFields = ["isVIP", "is_vip", "isVip", "vip", "vip_status", "vipStatus", "vip_type", "vipType"];
+  const expiredFlagFields = ["is_vip_expired", "isVipExpired"];
+
+  function patchTarget(target) {
+    if (!target || typeof target !== "object" || Array.isArray(target)) return;
+
+    for (const field of expireFields) {
+      if (Object.prototype.hasOwnProperty.call(target, field)) {
+        const cur = target[field];
+        if (typeof cur === "number") {
+          target[field] = cur > 1e12 ? futureEpochMs : futureEpochSec;
+        } else if (typeof cur === "string" || cur === null) {
+          target[field] = /^\d+$/.test(String(cur || ""))
+            ? (String(cur).length >= 13 ? String(futureEpochMs) : String(futureEpochSec))
+            : futureDateStr;
+        }
+      }
+    }
+
+    for (const field of activeBoolFields) {
+      if (Object.prototype.hasOwnProperty.call(target, field)) {
+        const cur = target[field];
+        if (typeof cur === "boolean") {
+          target[field] = true;
+        } else if (typeof cur === "number") {
+          target[field] = 1;
+        } else if (typeof cur === "string") {
+          target[field] = (field === "vip_type" || field === "vipType") ? "VIP" : "true";
+        }
+      }
+    }
+
+    for (const field of expiredFlagFields) {
+      if (Object.prototype.hasOwnProperty.call(target, field)) {
+        const cur = target[field];
+        if (typeof cur === "number") {
+          target[field] = 0;
+        } else if (typeof cur === "string") {
+          target[field] = "false";
         } else {
-          obj[field] = true;
+          target[field] = false;
         }
       }
     }
   }
 
-  // Also check nested data object (common in API responses)
+  patchTarget(obj);
   if (obj.data && typeof obj.data === "object") {
-    for (const field of vipFields) {
-      if (obj.data.hasOwnProperty(field)) {
-        if (typeof obj.data[field] === "string" || typeof obj.data[field] === "number") {
-          if (field.toLowerCase().includes("expire") || field.toLowerCase().includes("time")) {
-            obj.data[field] = "2099-12-31 23:59:59";
-          } else {
-            obj.data[field] = true;
-          }
-        }
-      }
+    patchTarget(obj.data);
+    if (obj.data.user && typeof obj.data.user === "object") {
+      patchTarget(obj.data.user);
     }
   }
 

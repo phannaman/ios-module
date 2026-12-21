@@ -1,50 +1,37 @@
 /**
  * =============================================================================
- *   Locket Gold - Profile / Badge / Moment Unlocker
- *   1. Bật huy hiệu Locket Gold trên trang cá nhân
+ *   Locket Gold - Profile / Badge / Moment Unlocker (Hardened & Scoped)
+ *   1. Bật huy hiệu Locket Gold trên trang cá nhân (chỉ self/profile, không lây bạn bè)
  *   2. Mở khóa ảnh AI / Moment có bộ lọc Gold
  *   3. Gỡ thông báo "Bắt phải mở khóa gold để được xem ảnh"
  *   4. Chuyển ảnh bị làm mờ (blurred) sang ảnh gốc HD khi có URL gốc
- *   Lưu ý: request đổi tên/avatar (changeProfileInfo) được cho đi qua bình thường
- *   trừ khi body thực sự chứa badge/gold.
+ *   5. changeProfileInfo: giữ nguyên đổi tên/avatar thật đi qua server, chỉ mock 200
+ *      khi payload thuần badge/gold.
  * =============================================================================
  */
 
 (function () {
-  const url = (typeof $request !== 'undefined' && $request && $request.url) ? String($request.url) : '';
-  const hasResponseBody = (typeof $response !== 'undefined' && $response && typeof $response.body === 'string');
-  const isRequest = !hasResponseBody;
+  const req = (typeof $request !== 'undefined' && $request) ? $request : {};
+  const url = req.url ? String(req.url) : '';
+  const hasResponse = (typeof $response !== 'undefined' && $response && typeof $response.body === 'string');
+  const isRequest = !hasResponse;
 
-  function injectBadge(target) {
-    if (!target || typeof target !== 'object') return;
+  const BADGE_KEYS = new Set(['badge', 'badge_tier', 'is_gold', 'has_gold', 'show_badge', 'is_subscriber']);
+  const PROFILE_EDIT_KEYS = new Set([
+    'first_name', 'firstName', 'last_name', 'lastName',
+    'username', 'user_name', 'bio', 'profile_picture_url', 'photo_url', 'avatar', 'phone_number'
+  ]);
 
-    if (
-      !Array.isArray(target) &&
-      (
-        'user' in target || 'profile' in target || 'data' in target ||
-        'first_name' in target || 'phone_number' in target ||
-        'username' in target || 'uid' in target || 'id' in target
-      )
-    ) {
-      target.badge = 'locket_gold';
-      target.badge_tier = 'gold';
-      target.is_gold = true;
-      target.show_badge = true;
-      target.has_gold = true;
-      target.is_subscriber = true;
-    }
-
-    for (const key in target) {
-      if (Object.prototype.hasOwnProperty.call(target, key) && typeof target[key] === 'object' && target[key] !== null) {
-        injectBadge(target[key]);
-      }
-    }
+  function isSelfProfileEndpoint(targetUrl) {
+    return /(getAccountInfo|fetchUser|getUser(?!ByUsername)|getProfile|changeProfileInfo|accountInfo|userProfile|updateProfile)/i.test(targetUrl);
   }
 
-  function unlockMoments(target) {
-    if (!target || typeof target !== 'object') return;
+  function isFriendListEndpoint(targetUrl) {
+    return /(fetchFriends|getFriends|friendSuggestions|blockedUsers|contacts|getUserByUsername)/i.test(targetUrl);
+  }
 
-    if (
+  function looksLikeMomentObject(target) {
+    return (
       'requires_gold' in target ||
       'requires_subscription' in target ||
       'requires_purchase' in target ||
@@ -60,7 +47,49 @@
       'ai_filter' in target ||
       'ai_style' in target ||
       'filter_id' in target
-    ) {
+    );
+  }
+
+  function looksLikeSelfUserObject(target) {
+    return (
+      !Array.isArray(target) &&
+      !looksLikeMomentObject(target) &&
+      (
+        'first_name' in target || 'last_name' in target ||
+        'phone_number' in target || 'email' in target ||
+        'username' in target || 'badge' in target
+      )
+    );
+  }
+
+  function injectBadge(target, seen) {
+    if (!target || typeof target !== 'object') return;
+    if (seen.has(target)) return;
+    seen.add(target);
+
+    if (looksLikeSelfUserObject(target)) {
+      target.badge = 'locket_gold';
+      target.badge_tier = 'gold';
+      target.is_gold = true;
+      target.show_badge = true;
+      target.has_gold = true;
+      target.is_subscriber = true;
+    }
+
+    for (const key in target) {
+      if (Object.prototype.hasOwnProperty.call(target, key) && typeof target[key] === 'object' && target[key] !== null) {
+        if (key === 'friends' || key === 'friend_list' || key === 'suggestions') continue;
+        injectBadge(target[key], seen);
+      }
+    }
+  }
+
+  function unlockMoments(target, seen) {
+    if (!target || typeof target !== 'object') return;
+    if (seen.has(target)) return;
+    seen.add(target);
+
+    if (!Array.isArray(target) && looksLikeMomentObject(target)) {
       target.requires_gold = false;
       target.requires_subscription = false;
       target.requires_purchase = false;
@@ -95,75 +124,107 @@
 
     for (const key in target) {
       if (Object.prototype.hasOwnProperty.call(target, key) && typeof target[key] === 'object' && target[key] !== null) {
-        unlockMoments(target[key]);
+        unlockMoments(target[key], seen);
       }
     }
   }
 
-  if (isRequest) {
-    // Chỉ giả lập phản hồi thành công khi request thực sự có trường badge/gold.
-    // Không chặn các cập nhật tên/avatar bình thường (tránh false-positive với tên chứa chữ "gold").
-    if (url.includes('changeProfileInfo')) {
-      const reqBody = (typeof $request.body === 'string') ? $request.body : '';
-      let wantsBadge = false;
-      if (reqBody) {
-        try {
-          const parsed = JSON.parse(reqBody);
-          const stack = [parsed];
-          while (stack.length && !wantsBadge) {
-            const cur = stack.pop();
-            if (!cur || typeof cur !== 'object') continue;
-            for (const key of Object.keys(cur)) {
-              if (/^(badge|badge_tier|is_gold|has_gold|show_badge|is_subscriber)$/i.test(key)) {
-                wantsBadge = true;
-                break;
-              }
-              const val = cur[key];
-              if (typeof val === 'string' && val.toLowerCase() === 'locket_gold') {
-                wantsBadge = true;
-                break;
-              }
-              if (val && typeof val === 'object') stack.push(val);
-            }
-          }
-        } catch (e) {
-          wantsBadge = /(^|[^a-z])(badge|badge_tier|is_gold|has_gold|show_badge|locket_gold)([^a-z]|$)/i.test(reqBody);
+  function inspectChangeProfilePayload(parsed) {
+    let hasBadgeIntent = false;
+    let hasRealProfileEdit = false;
+    const seen = new WeakSet();
+    const stack = [parsed];
+
+    while (stack.length) {
+      const cur = stack.pop();
+      if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
+      seen.add(cur);
+
+      if (Array.isArray(cur)) {
+        for (let i = 0; i < cur.length; i++) {
+          if (cur[i] && typeof cur[i] === 'object') stack.push(cur[i]);
+        }
+        continue;
+      }
+
+      for (const key of Object.keys(cur)) {
+        const lower = key.toLowerCase();
+        const val = cur[key];
+        if (BADGE_KEYS.has(lower) || (typeof val === 'string' && val.toLowerCase() === 'locket_gold')) {
+          hasBadgeIntent = true;
+        } else if (PROFILE_EDIT_KEYS.has(key) || PROFILE_EDIT_KEYS.has(lower)) {
+          hasRealProfileEdit = true;
+        }
+        if (val && typeof val === 'object') {
+          stack.push(val);
         }
       }
-      if (wantsBadge) {
-        $done({
-          response: {
-            status: 200,
-            headers: {
-              'Content-Type': 'application/json; charset=utf-8'
-            },
-            body: JSON.stringify({
-              data: {
-                badge: 'locket_gold',
-                badge_tier: 'gold',
-                is_gold: true,
-                has_gold: true,
-                success: true
+    }
+
+    return { hasBadgeIntent, hasRealProfileEdit };
+  }
+
+  if (isRequest) {
+    if (url.includes('changeProfileInfo')) {
+      const reqBody = (typeof req.body === 'string') ? req.body : '';
+      if (reqBody) {
+        let hasBadgeIntent = false;
+        let hasRealProfileEdit = false;
+
+        try {
+          const parsed = JSON.parse(reqBody);
+          const info = inspectChangeProfilePayload(parsed);
+          hasBadgeIntent = info.hasBadgeIntent;
+          hasRealProfileEdit = info.hasRealProfileEdit;
+        } catch (e) {
+          hasBadgeIntent = /(^|[^a-z])(badge|badge_tier|is_gold|has_gold|show_badge|locket_gold)([^a-z]|$)/i.test(reqBody);
+          hasRealProfileEdit = /(first_name|last_name|username|profile_picture_url|photo_url|bio)/i.test(reqBody);
+        }
+
+        // Chỉ mock 200 nếu request thuần đổi badge/gold. Nếu user đổi tên/avatar thật -> cho đi qua lên server!
+        if (hasBadgeIntent && !hasRealProfileEdit) {
+          $done({
+            response: {
+              status: 200,
+              headers: {
+                'Content-Type': 'application/json; charset=utf-8'
               },
-              result: {
-                badge: 'locket_gold',
-                badge_tier: 'gold',
-                is_gold: true,
-                has_gold: true,
-                success: true
-              }
-            })
-          }
-        });
-        return;
+              body: JSON.stringify({
+                data: {
+                  badge: 'locket_gold',
+                  badge_tier: 'gold',
+                  is_gold: true,
+                  has_gold: true,
+                  success: true
+                },
+                result: {
+                  badge: 'locket_gold',
+                  badge_tier: 'gold',
+                  is_gold: true,
+                  has_gold: true,
+                  success: true
+                }
+              })
+            }
+          });
+          return;
+        }
       }
     }
     $done({});
     return;
   }
 
+  const respStatus = typeof $response.status === 'number'
+    ? $response.status
+    : (typeof $response.statusCode === 'number' ? $response.statusCode : 200);
+  if (respStatus >= 400) {
+    $done({});
+    return;
+  }
+
   const body = ($response && typeof $response.body === 'string') ? $response.body : '';
-  if (!body) {
+  if (!body || !body.trim()) {
     $done({});
     return;
   }
@@ -175,22 +236,30 @@
     $done({});
     return;
   }
-  if (!obj || typeof obj !== 'object') {
+  if (!obj || typeof obj !== 'object' || obj.error) {
     $done({});
     return;
   }
 
-  injectBadge(obj);
-  unlockMoments(obj);
-
-  if (!Array.isArray(obj)) {
-    obj.badge = 'locket_gold';
-    obj.badge_tier = 'gold';
-    obj.is_gold = true;
-    obj.has_gold = true;
-    obj.is_subscriber = true;
-    obj.show_badge = true;
+  const allowBadge = !isFriendListEndpoint(url) && (isSelfProfileEndpoint(url) || !url);
+  if (allowBadge) {
+    injectBadge(obj, new WeakSet());
+    if (!Array.isArray(obj)) {
+      const container = (obj.result && typeof obj.result === 'object' && !Array.isArray(obj.result))
+        ? obj.result
+        : ((obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)) ? obj.data : obj);
+      if (container && typeof container === 'object' && !container.error) {
+        container.badge = 'locket_gold';
+        container.badge_tier = 'gold';
+        container.is_gold = true;
+        container.has_gold = true;
+        container.is_subscriber = true;
+        container.show_badge = true;
+      }
+    }
   }
+
+  unlockMoments(obj, new WeakSet());
 
   $done({ body: JSON.stringify(obj) });
 })();

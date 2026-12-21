@@ -20,6 +20,11 @@
     $done({});
     return;
   }
+  const respStatus = typeof resp.status === 'number' ? resp.status : (typeof resp.statusCode === 'number' ? resp.statusCode : 200);
+  if (respStatus >= 500) {
+    $done({});
+    return;
+  }
 
   let obj;
   try {
@@ -33,8 +38,11 @@
     return;
   }
 
+  const nowDate = new Date();
   const purchaseDate = '2024-05-18T08:30:00Z';
   const expiresDate = '2099-12-31T23:59:59Z';
+  obj.request_date = nowDate.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  obj.request_date_ms = nowDate.getTime();
 
   const subInfo = {
     'auto_resume_date': null,
@@ -74,8 +82,11 @@
   const sub = obj.subscriber;
 
   obj.Attention = 'Locket Gold VIP - Kích hoạt thành công';
-  obj.subscriber.first_seen = purchaseDate;
-  obj.subscriber.original_purchase_date = purchaseDate;
+  if (!sub.original_app_user_id) {
+    sub.original_app_user_id = sub.app_user_id || '';
+  }
+  obj.subscriber.first_seen = sub.first_seen || purchaseDate;
+  obj.subscriber.original_purchase_date = sub.original_purchase_date || purchaseDate;
   obj.subscriber.management_url = 'https://apps.apple.com/account/subscriptions';
   if (!sub.subscriptions || typeof sub.subscriptions !== 'object' || Array.isArray(sub.subscriptions)) {
     sub.subscriptions = {};

@@ -5099,7 +5099,30 @@
               t.bodyBytes && (t.body = t.bodyBytes, delete t.bodyBytes), $done(t)
           }
           decodeParams(e) {
-              return typeof $argument == "string" && !$argument.includes("{{{") && Object.assign(e, JSON.parse($argument)), e
+              if (typeof $argument === "string") {
+                  let raw = $argument.trim();
+                  if (!raw || raw.includes("{{{")) return e;
+                  if (raw.startsWith("{")) {
+                      try {
+                          let parsed = JSON.parse(raw);
+                          if (parsed && typeof parsed === "object") Object.assign(e, parsed);
+                      } catch (err) {}
+                      return e;
+                  }
+                  for (let pair of raw.split("&")) {
+                      if (!pair) continue;
+                      let idx = pair.indexOf("=");
+                      if (idx === -1) continue;
+                      let key = decodeURIComponent(pair.slice(0, idx)).trim();
+                      let val = decodeURIComponent(pair.slice(idx + 1)).trim();
+                      if (val === "true") val = !0;
+                      else if (val === "false") val = !1;
+                      if (key) e[key] = val;
+                  }
+              } else if ($argument && typeof $argument === "object") {
+                  Object.assign(e, $argument);
+              }
+              return e;
           }
       },
       me = De;
@@ -5197,8 +5220,8 @@
       }
       decodeArgument() {
           let e = {
-              lyricLang: "off",
-              captionLang: "off",
+              lyricLang: "vi",
+              captionLang: "vi",
               blockUpload: !0,
               blockImmersive: !0,
               blockShorts: !1,

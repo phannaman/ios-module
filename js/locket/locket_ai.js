@@ -5,7 +5,7 @@
  *   - Nếu bạn có server AI riêng do mình kiểm soát, điền URL HTTPS vào AI_SERVER_URL.
  *   - Không dùng server công cộng không rõ nguồn gốc: ảnh Locket là dữ liệu riêng tư.
  *   - Không gửi kèm cookie/Authorization; chỉ nhận ảnh nhị phân thuần image/jpeg|png|webp.
- *   - Nếu server lỗi/timeout, ảnh gốc được giữ nguyên ($done({})).
+ *   - Nếu server lỗi/timeout hoặc response không hợp lệ, ảnh gốc được giữ nguyên ($done({})).
  * =============================================================================
  */
 
@@ -17,15 +17,24 @@ const AI_SERVER_URL = ''; // Ví dụ: 'https://api.ten-mien-cua-ban.com/ai-filt
     return;
   }
 
-  const target = String(AI_SERVER_URL);
+  const target = String(AI_SERVER_URL).trim();
   if (!/^https:\/\//i.test(target)) {
+    console.log('[locket_ai] Bỏ qua vì AI_SERVER_URL không phải HTTPS.');
     $done({});
     return;
   }
 
   const headers = $request.headers || {};
-  const contentType = String(headers['Content-Type'] || headers['content-type'] || '').toLowerCase();
+  const contentType = String(headers['Content-Type'] || headers['content-type'] || '').split(';')[0].trim().toLowerCase();
   if (!/^image\/(jpeg|jpg|png|webp)$/.test(contentType)) {
+    $done({});
+    return;
+  }
+
+  const bodyLen = typeof $request.body.byteLength === 'number'
+    ? $request.body.byteLength
+    : ($request.body.length || 0);
+  if (bodyLen <= 0 || bodyLen > 15 * 1024 * 1024) {
     $done({});
     return;
   }
@@ -38,9 +47,20 @@ const AI_SERVER_URL = ''; // Ví dụ: 'https://api.ten-mien-cua-ban.com/ai-filt
     },
     timeout: 20
   }, function (error, response, data) {
-    if (!error && response && response.status === 200 && data) {
+    if (error || !response) {
+      console.log('[locket_ai] Lỗi kết nối AI server:', error || 'no response');
+      $done({});
+      return;
+    }
+    const status = typeof response.status === 'number' ? response.status : (response.statusCode || 0);
+    const respHeaders = response.headers || {};
+    const respCt = String(respHeaders['Content-Type'] || respHeaders['content-type'] || '').toLowerCase();
+    const outLen = data ? (typeof data.byteLength === 'number' ? data.byteLength : (data.length || 0)) : 0;
+
+    if (status === 200 && outLen > 0 && (!respCt || respCt.startsWith('image/'))) {
       $done({ body: data });
     } else {
+      console.log('[locket_ai] Phản hồi AI server không hợp lệ (HTTP ' + status + '), giữ ảnh gốc.');
       $done({});
     }
   });

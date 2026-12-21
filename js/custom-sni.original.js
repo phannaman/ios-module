@@ -59,7 +59,7 @@
         return globalThis;
       }
       try {
-        return this || new Function("return this")();
+        return this || globalThis;
       } catch (_0x579e31) {
         if (typeof window == "object") {
           return window;
@@ -528,12 +528,12 @@
       }
       function _0x4c5191(_0x3af05c) {
         return _0x4f5cef(this, null, function* () {
-          return yield _0x33987e.http.get("http://ip-api.com/json/" + _0x3af05c + "?fields=country").then(_0x5e9fad => JSON.parse(_0x5e9fad.body).country || "");
+          return yield _0x33987e.http.get("https://ip-api.com/json/" + _0x3af05c + "?fields=country").then(_0x5e9fad => JSON.parse(_0x5e9fad.body).country || "");
         });
       }
       function _0x264a69(_0x13984b) {
         return _0x4f5cef(this, null, function* () {
-          return yield _0x33987e.http.get("http://ip-api.com/json/" + _0x13984b + "?fields=region,regionName").then(_0x1dd1a4 => {
+          return yield _0x33987e.http.get("https://ip-api.com/json/" + _0x13984b + "?fields=region,regionName").then(_0x1dd1a4 => {
             const _0xc7a520 = JSON.parse(_0x1dd1a4.body);
             if (_0xc7a520.regionName && _0xc7a520.region) {
               return _0xc7a520.regionName + " (" + _0xc7a520.region + ")";
@@ -545,20 +545,20 @@
       }
       function _0xea5fa6(_0x60f312) {
         return _0x4f5cef(this, null, function* () {
-          return yield _0x33987e.http.get("http://ip-api.com/json/" + _0x60f312 + "?fields=isp").then(_0xbe43a6 => JSON.parse(_0xbe43a6.body).isp || "");
+          return yield _0x33987e.http.get("https://ip-api.com/json/" + _0x60f312 + "?fields=isp").then(_0xbe43a6 => JSON.parse(_0xbe43a6.body).isp || "");
         });
       }
       function _0x35eb15(_0x253b3f) {
         return _0x4f5cef(this, null, function* () {
           return yield _0x33987e.http.post({
-            url: "http://ip-api.com/batch?fields=isp",
+            url: "https://ip-api.com/batch?fields=isp",
             body: JSON.stringify(_0x253b3f)
           }).then(_0xd3d493 => JSON.parse(_0xd3d493.body).map(_0x17fe00 => _0x17fe00.isp));
         });
       }
       function _0x1ef0c0(_0x1e0c2e) {
         return _0x4f5cef(this, null, function* () {
-          return yield _0x33987e.http.get("http://ip-api.com/json/" + _0x1e0c2e + "?fields=isp,org").then(_0x1b2664 => {
+          return yield _0x33987e.http.get("https://ip-api.com/json/" + _0x1e0c2e + "?fields=isp,org").then(_0x1b2664 => {
             const _0x22c936 = JSON.parse(_0x1b2664.body);
             return [_0x22c936.isp || "", _0x22c936.org || ""].join(",");
           });
