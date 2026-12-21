@@ -10,8 +10,25 @@
  */
 
 const AI_SERVER_URL = ''; // Ví dụ: 'https://api.ten-mien-cua-ban.com/ai-filter'
+const PROBE_LOCKET_UPLOAD = true; // Tạm bật ở Pha 1 để đo URL/headers upload ảnh Locket 2.78.0 (không log token)
 
 (function () {
+  if (PROBE_LOCKET_UPLOAD && typeof $request !== 'undefined' && $request) {
+    try {
+      const reqUrl = String($request.url || '');
+      const h = $request.headers || {};
+      const ua = String(h['User-Agent'] || h['user-agent'] || '');
+      if (/locket-img|locketcamera\.com/i.test(reqUrl) || /locket/i.test(ua)) {
+        const ct = String(h['Content-Type'] || h['content-type'] || '');
+        const cl = String(h['Content-Length'] || h['content-length'] || '');
+        const uct = String(h['X-Upload-Content-Type'] || h['x-upload-content-type'] || '');
+        const ucl = String(h['X-Upload-Content-Length'] || h['x-upload-content-length'] || '');
+        const gcmd = String(h['X-Goog-Upload-Command'] || h['x-goog-upload-command'] || '');
+        console.log('[LOCKET_UPLOAD_PROBE] ' + ($request.method || 'GET') + ' ' + reqUrl + ' ct=' + ct + ' cl=' + cl + ' uct=' + uct + ' ucl=' + ucl + ' gcmd=' + gcmd + ' ua=' + ua);
+      }
+    } catch (e) {}
+  }
+
   if (typeof $request === 'undefined' || !$request || !$request.body || !AI_SERVER_URL) {
     $done({});
     return;
