@@ -1,0 +1,14 @@
+name = "locket-ai-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+DEFAULT_STYLE = "anime_ghibli"
+ALLOW_PUBLIC_DIRECT = "false"
+PUBLIC_DAILY_LIMIT = "20"
+PUBLIC_RATE_PER_MINUTE = "6"
+TEMP_IMAGE_TTL_SECONDS = "60"
+ALLOWED_ORIGIN = "*"

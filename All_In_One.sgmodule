@@ -143,9 +143,8 @@ Locket_RemoteConfig = type=http-response,pattern=^https?:\/\/firebaseremoteconfi
 Locket_Badge = type=http-request,pattern=^https:\/\/api\.locketcamera\.com\/changeProfileInfo,script-path=https://ios-module.pages.dev/js/locket/locket_profile.js?v=20261221,requires-body=true,timeout=60
 Locket_Profile = type=http-response,pattern=^https:\/\/api\.locketcamera\.com\/.+,script-path=https://ios-module.pages.dev/js/locket/locket_profile.js?v=20261221r1,requires-body=true,max-size=-1,timeout=60
 # Locket AI mặc định đã mở qua Remote Config + RevenueCat (không gửi ảnh ra server lạ).
-# Pha 1 probe: chỉ đọc URL/header upload locket-img (không đọc/gửi body ảnh, không log token).
-Locket_Upload_Probe = type=http-request,pattern=^https:\/\/firebasestorage\.googleapis\.com\/.+,script-path=https://ios-module.pages.dev/js/locket/locket_ai.js?v=20261221p1,timeout=10
-# Locket_AI = type=http-request,pattern=^https:\/\/(api|cdn)\.locketcamera\.com\/.+(moments|upload|post|moment),script-path=https://ios-module.pages.dev/js/locket/locket_ai.js?v=20261221p1,requires-body=true,binary-body-mode=true,timeout=60
+# Bỏ comment dòng Locket_AI bên dưới (hoặc cài module động qua Web Locket AI Studio) để bật AI Photobooth tự xoay vòng model miễn phí.
+# Locket_AI = type=http-request,pattern=^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/(?:locket-img|locket-filters)\/o\/.+,script-path=https://ios-module.pages.dev/js/locket/locket_ai.js?v=20261221a1,requires-body=true,binary-body-mode=true,timeout=30,argument=url=https://YOUR-WORKER.workers.dev/process&token=YOUR_TOKEN&style=anime_ghibli
 
 # ===== Duolingo Super Unlock =====
 Duolingo_Super = type=http-response,pattern=^https:\/\/(ios-api-2|goals-api|ios-api-cf)\.duolingo\.com\/.*users.*,script-path=https://ios-module.pages.dev/js/Duolingo.js?v=20261221,requires-body=true,timeout=10

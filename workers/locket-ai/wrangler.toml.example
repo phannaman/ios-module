@@ -1,0 +1,28 @@
+name = "locket-ai-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+# Khuyên dùng: tạo KV namespace để đồng bộ style người dùng, circuit-breaker cooldown
+# và URL ảnh tạm tự hủy 60 giây cho Pollinations img2img:
+#   npx wrangler kv namespace create LOCKET_KV
+# [[kv_namespaces]]
+# binding = "LOCKET_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+[vars]
+DEFAULT_STYLE = "anime_ghibli"
+ALLOW_PUBLIC_DIRECT = "false"
+PUBLIC_DAILY_LIMIT = "20"
+PUBLIC_RATE_PER_MINUTE = "6"
+TEMP_IMAGE_TTL_SECONDS = "60"
+ALLOWED_ORIGIN = "*"
+
+# Các biến bí mật (KHÔNG ghi vào git — cài qua lệnh `npx wrangler secret put ...`):
+# - AI_SHARED_TOKEN: token bảo vệ endpoint /process giữa Shadowrocket & Web PHP
+# - AI_ADMIN_TOKEN: token quản trị cho /config và xem chi tiết pool
+# - CF_AI_ACCOUNTS_POOL: JSON [{"accountId":"...","apiToken":"..."}] để xoay vòng nhiều tài khoản Cloudflare free (mỗi acc +10,000 Neurons/ngày)
+# - POLLINATIONS_API_KEY: key free từ enter.pollinations.ai cho gen.pollinations.ai
+# - AI_PROVIDERS_POOL: JSON [{"name":"deapi","type":"multipart","url":"https://...","apiKey":"..."}]

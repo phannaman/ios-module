@@ -428,10 +428,80 @@ function assertEmptyDone(val, msg) {
 // 3d. locket_ai.js
 {
     const rAiDefault = runScriptInVm('js/locket/locket_ai.js', {
-        $request: { url: 'https://api.locketcamera.com/postMomentV2', headers: {}, body: '{}' },
+        Uint8Array,
+        ArrayBuffer,
+        $request: { url: 'https://api.locketcamera.com/postMomentV2', method: 'POST', headers: {}, body: '{}' },
         $response: undefined,
     });
     assertEmptyDone(rAiDefault.donePayload, 'locket_ai should be clean no-op when unconfigured');
+
+    const fakeJpeg = new Uint8Array(128);
+    fakeJpeg[0] = 0xff; fakeJpeg[1] = 0xd8; fakeJpeg[2] = 0xff; fakeJpeg[3] = 0xe0;
+    const fakePngOut = new Uint8Array(256);
+    fakePngOut.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+
+    let postedOpts = null;
+    const rFirebasePut = runScriptInVm('js/locket/locket_ai.js', {
+        Uint8Array,
+        ArrayBuffer,
+        $argument: 'url=https://ai.example.workers.dev/process&token=vis1.9999999999.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&style=y2k_photobooth',
+        $request: {
+            url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/test.jpeg?uploadType=resumable&upload_id=abc',
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/octet-stream',
+                'X-Goog-Upload-Command': 'upload, finalize',
+                'Content-Length': '128',
+                'Authorization': 'Bearer secret_firebase_jwt',
+            },
+            body: fakeJpeg,
+        },
+        $httpClient: {
+            post(opts, cb) {
+                postedOpts = opts;
+                cb(null, { status: 200, headers: { 'Content-Type': 'image/png' } }, fakePngOut);
+            },
+        },
+        $response: undefined,
+    });
+    assert.ok(postedOpts && !postedOpts.headers.Authorization, 'locket_ai must never forward Firebase Authorization to Worker');
+    assert.equal(postedOpts.headers['Content-Type'], 'image/jpeg', 'locket_ai must detect JPEG magic bytes from octet-stream');
+    assert.ok(postedOpts.headers['X-Visitor-Token'], 'locket_ai must send X-Visitor-Token for 3-part visitor token');
+    assert.equal(rFirebasePut.donePayload.body.byteLength, 256);
+    assert.equal(rFirebasePut.donePayload.headers['Content-Length'], '256');
+
+    const rStartSkip = runScriptInVm('js/locket/locket_ai.js', {
+        Uint8Array,
+        ArrayBuffer,
+        $argument: 'url=https://ai.example.workers.dev/process&token=abc&style=anime_ghibli',
+        $request: {
+            url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/test.jpeg?uploadType=resumable',
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Goog-Upload-Command': 'start' },
+            body: JSON.stringify({ contentType: 'image/jpeg' }),
+        },
+        $response: undefined,
+    });
+    assertEmptyDone(rStartSkip.donePayload, 'locket_ai must skip Firebase resumable start metadata POST');
+
+    const rFailFallback = runScriptInVm('js/locket/locket_ai.js', {
+        Uint8Array,
+        ArrayBuffer,
+        $argument: 'url=https://ai.example.workers.dev/process&token=abc&style=anime_ghibli',
+        $request: {
+            url: 'https://firebasestorage.googleapis.com/v0/b/locket-filters/o/filter_inputs%2Fu1%2F1.jpeg',
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/octet-stream', 'X-Goog-Upload-Command': 'upload, finalize' },
+            body: fakeJpeg,
+        },
+        $httpClient: {
+            post(_opts, cb) {
+                cb(null, { status: 503, headers: {} }, new Uint8Array(0));
+            },
+        },
+        $response: undefined,
+    });
+    assertEmptyDone(rFailFallback.donePayload, 'locket_ai must fall back to original photo ($done({})) on 503');
 }
 
 // 3e. revenuecat_request.js
