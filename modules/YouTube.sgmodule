@@ -1,8 +1,8 @@
 #!name=YouTube Premium
-#!desc=Chặn quảng cáo YouTube, phát nền, Picture-in-Picture và phụ đề/lyrics tiếng Việt.
+#!desc=Cháº·n quáº£ng cÃ¡o YouTube, phÃ¡t ná»n, Picture-in-Picture vÃ  phá»¥ Ä‘á»/lyrics tiáº¿ng Viá»‡t.
 #!author=phannaman
 #!homepage=https://github.com/phannaman/ios-module
-#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/YouTube.sgmodule
+#!url=https://ios-module.pages.dev/modules/YouTube.sgmodule
 
 [Rule]
 AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP)),REJECT
@@ -16,8 +16,8 @@ AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
 (^https?:\/\/[\w-]+\.googlevideo\.com\/(?!dclk_video_ads).+?)&ctier=L(&.+?),ctier,(.+) $1$2$3 302
 
 [Script]
-youtube.request = type=http-request,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|reel\/reel_watch_sequence|get_watch),script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/youtube.response.js?v=20261217,requires-body=1,max-size=-1,binary-body-mode=1,engine=jsc
-youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch))(\?(.*))?$,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/youtube.response.js?v=20261217,requires-body=1,max-size=-1,binary-body-mode=1,engine=jsc,argument='{"lyricLang":"vi","captionLang":"vi","blockUpload":true,"blockImmersive":true,"debug":false}'
+youtube.request = type=http-request,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|reel\/reel_watch_sequence|get_watch),script-path=https://ios-module.pages.dev/js/youtube.response.js?v=20261221,requires-body=1,max-size=-1,binary-body-mode=1,engine=jsc
+youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch))(\?(.*))?$,script-path=https://ios-module.pages.dev/js/youtube.response.js?v=20261221,requires-body=1,max-size=-1,binary-body-mode=1,engine=jsc,argument=lyricLang=vi&captionLang=vi&blockUpload=true&blockImmersive=true&debug=false
 
 [Map Local]
 ^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&oad data-type=text data="" status-code=200

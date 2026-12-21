@@ -6,12 +6,15 @@
   <title>iOS Module · Shadowrocket</title>
   <style>
     :root { color-scheme: dark; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f8fafc; padding: 24px 16px; }
-    .wrap { max-width: 560px; margin: 0 auto; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f8fafc; padding: 24px 16px 48px; }
+    .wrap { max-width: 620px; margin: 0 auto; }
     h1 { font-size: 1.5rem; margin: 0 0 8px; }
-    p { color: #94a3b8; line-height: 1.5; margin: 0 0 20px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-    .card h2 { font-size: 1rem; margin: 0 0 6px; }
+    h3 { font-size: 1.05rem; margin: 24px 0 12px; color: #cbd5e1; }
+    p { color: #94a3b8; line-height: 1.55; margin: 0 0 18px; }
+    .notice { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; margin-bottom: 18px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .card h2 { font-size: 1rem; margin: 0 0 4px; }
+    .card .desc { font-size: 12.5px; color: #94a3b8; margin-bottom: 8px; }
     .url { font-family: ui-monospace, monospace; font-size: 12px; color: #cbd5e1; word-break: break-all; background: #0f172a; padding: 8px 10px; border-radius: 8px; margin: 8px 0 12px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     a.btn, button.btn { display: inline-block; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-decoration: none; border: none; cursor: pointer; }
@@ -22,41 +25,73 @@
 <body>
   <div class="wrap">
     <h1>Shadowrocket Modules</h1>
-    <p>Cài đặt nhanh trên iPhone (Safari). Bật HTTPS Decryption + tin cậy CA trong Cài đặt iPhone trước khi bật VPN.</p>
-    <div id="list"></div>
+    <p>Cài đặt nhanh trên iPhone (Safari). Luôn bật <strong>HTTPS Decryption</strong> và tin cậy CA Certificate trong <em>Cài đặt iPhone → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</em> trước khi bật VPN.</p>
+    <div class="notice">
+      <strong>Lưu ý:</strong> Không bật đồng thời DNS profile (NextDNS) và Shadowrocket VPN/MITM để tránh xung đột. Máy yếu/RAM thấp nên ưu tiên cài module riêng từng app.
+    </div>
+    <div id="mainList"></div>
+    <h3>Module riêng từng ứng dụng (12 module)</h3>
+    <div id="standaloneList"></div>
   </div>
   <script>
     const origin = window.location.origin;
-    const items = [
-      { title: 'Locket Gold VIP (Module riêng)', path: '/modules/LocketGold.sgmodule', type: 'module' },
-      { title: 'All In One (Module)', path: '/All_In_One.sgmodule', type: 'module' },
-      { title: 'All In One (Config đầy đủ)', path: '/All_In_One.conf', type: 'config' }
+    const mainItems = [
+      { title: 'Locket Gold VIP (Module riêng)', desc: 'Mở khóa Locket Gold, badge, AI moments, video 60s & Remote Config.', path: '/modules/LocketGold.sgmodule', type: 'module' },
+      { title: 'All In One (Module tổng hợp)', desc: 'Full 18+ app (Locket, YouTube, Spotify, VSCO, PicsArt, Meitu, Camera360, SODA...) + chặn quảng cáo.', path: '/All_In_One.sgmodule', type: 'module' },
+      { title: 'All In One (Config đầy đủ)', desc: 'Cấu hình Shadowrocket hoàn chỉnh gồm DNS, Rule chặn quảng cáo và toàn bộ Script.', path: '/All_In_One.conf', type: 'config' }
     ];
-    const list = document.getElementById('list');
-    items.forEach(item => {
-      const full = origin + item.path;
-      const scheme = item.type === 'module'
-        ? 'shadowrocket://install?module=' + encodeURIComponent(full)
-        : 'shadowrocket://config/add/' + full;
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <h2>${item.title}</h2>
-        <div class="url">${full}</div>
-        <div class="actions">
-          <a class="btn primary" href="${scheme}">Mở trong Shadowrocket</a>
-          <button type="button" class="btn secondary">Copy link</button>
-        </div>
-      `;
-      const btn = card.querySelector('button');
-      btn.onclick = () => {
-        navigator.clipboard?.writeText(full).then(() => {
+    const standaloneItems = [
+      { title: 'YouTube Premium', desc: 'Chặn quảng cáo, PiP, phát nền, lyrics & phụ đề tiếng Việt.', path: '/modules/YouTube.sgmodule', type: 'module' },
+      { title: 'Spotify Premium', desc: 'Mở khóa tính năng Spotify Premium.', path: '/modules/Spotify.sgmodule', type: 'module' },
+      { title: 'Meitu XiuXiu VIP', desc: 'Mở khóa tính năng VIP Meitu.', path: '/modules/Meitu.sgmodule', type: 'module' },
+      { title: 'BeautyPlus VIP', desc: 'Mở khóa tính năng VIP BeautyPlus.', path: '/modules/BeautyPlus.sgmodule', type: 'module' },
+      { title: 'SNOW / Epik VIP', desc: 'Mở khóa gói VIP SNOW và Epik.', path: '/modules/Snow.sgmodule', type: 'module' },
+      { title: 'SODA VIP', desc: 'Mở khóa gói VIP SODA.', path: '/modules/SODA.sgmodule', type: 'module' },
+      { title: 'Camera360 VIP', desc: 'Mở khóa Camera360 VIP và ẩn quảng cáo.', path: '/modules/Camera360.sgmodule', type: 'module' },
+      { title: 'Duolingo Super', desc: 'Mở khóa Super Duolingo.', path: '/modules/Duolingo.sgmodule', type: 'module' },
+      { title: 'NhacCuaTui VIP', desc: 'Mở khóa tài khoản VIP NhacCuaTui.', path: '/modules/NhacCuaTui.sgmodule', type: 'module' },
+      { title: 'iTunes Receipt (Tùy chọn)', desc: 'Mở khóa verifyReceipt iTunes (cẩn trọng khi đăng nhập App Store).', path: '/modules/iTunes.sgmodule', type: 'module' },
+      { title: 'iOS Location Spoofer (Tùy chọn)', desc: 'Giả lập vị trí GPS hệ thống cho iPhone.', path: '/modules/ios-location-spoofer.sgmodule', type: 'module' },
+      { title: 'Locket Gold VIP (Bản độc lập)', desc: 'Link dự phòng cho module Locket Gold riêng.', path: '/modules/LocketGold.sgmodule', type: 'module' }
+    ];
+
+    function copyText(text, btn) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
           btn.textContent = 'Đã copy';
           setTimeout(() => { btn.textContent = 'Copy link'; }, 1800);
         });
-      };
-      list.appendChild(card);
-    });
+      } else {
+        window.prompt('Copy link:', text);
+      }
+    }
+
+    function renderGroup(targetId, items) {
+      const container = document.getElementById(targetId);
+      items.forEach(item => {
+        const full = origin + item.path;
+        const scheme = item.type === 'module'
+          ? 'shadowrocket://install?module=' + encodeURIComponent(full)
+          : 'shadowrocket://config/add/' + full;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <h2>${item.title}</h2>
+          <div class="desc">${item.desc}</div>
+          <div class="url">${full}</div>
+          <div class="actions">
+            <a class="btn primary" href="${scheme}">Mở trong Shadowrocket</a>
+            <button type="button" class="btn secondary">Copy link</button>
+          </div>
+        `;
+        const btn = card.querySelector('button');
+        btn.onclick = () => copyText(full, btn);
+        container.appendChild(card);
+      });
+    }
+
+    renderGroup('mainList', mainItems);
+    renderGroup('standaloneList', standaloneItems);
   </script>
 </body>
 </html>

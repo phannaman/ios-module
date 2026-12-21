@@ -5,27 +5,28 @@ Không có yêu cầu follow / like TikTok hay mạng xã hội.
 
 ## Link cài đặt
 
-CDN chính (jsDelivr — nhanh, ổn định, phía sau Fastly/Cloudflare):
+CDN chính (Cloudflare Pages — cập nhật tức thì sau push, chạy 24/7):
 - **Config đầy đủ (`All_In_One.conf`):**
-  `https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/All_In_One.conf`
+  `https://ios-module.pages.dev/All_In_One.conf`
 - **Module đầy đủ (`All_In_One.sgmodule`):**
-  `https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/All_In_One.sgmodule`
+  `https://ios-module.pages.dev/All_In_One.sgmodule`
 - **Module Locket Gold (`modules/LocketGold.sgmodule`):**
-  `https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/LocketGold.sgmodule`
+  `https://ios-module.pages.dev/modules/LocketGold.sgmodule`
 
-Dự phòng (GitHub Raw):
+Dự phòng (jsDelivr / GitHub Raw):
+- `https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/All_In_One.conf`
+- `https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/All_In_One.sgmodule`
+- `https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/LocketGold.sgmodule`
 - `https://raw.githubusercontent.com/phannaman/ios-module/main/All_In_One.conf`
-- `https://raw.githubusercontent.com/phannaman/ios-module/main/All_In_One.sgmodule`
-- `https://raw.githubusercontent.com/phannaman/ios-module/main/modules/LocketGold.sgmodule`
 
-> **Lưu ý triển khai:** link jsDelivr/GitHub Raw ở trên chỉ phục vụ commit mới nhất đã được push lên nhánh `main` của `phannaman/ios-module`. Nếu bạn đang dùng bản local chưa push, hãy dùng module động `module.php` trên website riêng hoặc tự host file; đừng kỳ vọng link CDN có nội dung mới trước khi push.
+> **Lưu ý triển khai:** các link trên trỏ về bản chính thức trên Cloudflare Pages / GitHub. Nếu bạn đang thử bản local chưa push, hãy dùng `module.php` trên web PHP hoặc tự host file.
 
 ## Cài đặt trên Shadowrocket
 
 ### Cách A — Module (khuyên dùng, nhanh)
 1. Bấm link cài module (Shadowrocket sẽ tự mở):
-   - Locket Gold: `shadowrocket://install?module=https%3A%2F%2Fcdn.jsdelivr.net%2Fgh%2Fphannaman%2Fios-module@main%2Fmodules%2FLocketGold.sgmodule`
-   - All In One: `shadowrocket://install?module=https%3A%2F%2Fcdn.jsdelivr.net%2Fgh%2Fphannaman%2Fios-module@main%2FAll_In_One.sgmodule`
+   - Locket Gold: `shadowrocket://install?module=https%3A%2F%2Fios-module.pages.dev%2Fmodules%2FLocketGold.sgmodule`
+   - All In One: `shadowrocket://install?module=https%3A%2F%2Fios-module.pages.dev%2FAll_In_One.sgmodule`
 2. Hoặc mở **Shadowrocket → tab Config/Module → `+`** rồi dán link `.sgmodule`.
 3. Vào **Settings → HTTPS Decryption** → bật → **Generate New CA Certificate** → cài đặt profile và bật tin cậy trong **Cài đặt iPhone → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận**.
 4. Bật VPN ở màn hình chính Shadowrocket, sau đó tắt hẳn và mở lại ứng dụng cần dùng.
@@ -95,7 +96,7 @@ Các file từ repo tham chiếu **đã được khôi phục & hardening** (tha
 | File trong repo tham chiếu | Xử lý trong bản này |
 |---|---|
 | `js/location-spoofer.js`, `modules/ios-location-spoofer.sgmodule` | **Đã khôi phục** (hardened): ép HTTPS cho mọi gọi mạng (open-meteo, nominatim), timeout chặt, không cho phép configUrl tùy ý, giữ nguyên logic spoof gốc. Mặc định argument tọa độ cố định → **không gọi mạng**. Module standalone (comment trong All_In_One). |
-| `custom-sni.js` | **Đã khôi phục wrapper an toàn** (`js/custom-sni.js`): không nhúng bundle obfuscated trực tiếp; wrapper tải bundle gốc từ HTTPS, chỉ chạy trong môi trường Sub-Store (`$substore` có sẵn). Bundle gốc (`custom-sni.original.js`) giữ nguyên để tự sửa: thay `http://ip-api.com` → `https://`, bỏ `new Function`. |
+| `custom-sni.js` | **Đã thay bằng bản sạch nội bộ** (`js/custom-sni.js` & `js/custom-sni.original.js`): bỏ bước tải/chạy `eval` từ xa; chuyển `http://ip-api.com` → `https://ip-api.com` và `new Function("return this")()` → `globalThis`, chỉ chạy trong môi trường Sub-Store (`$substore` có sẵn). |
 | `js/Duolingo.js` | **Đã khôi phục & tạo module** (`modules/Duolingo.sgmodule`): pattern `ios-api-2|goals-api|ios-api-cf.duolingo.com`, script unlock Super (không auto-answer), ép HTTPS/timeout. |
 | `js/nhaccuatui.js` | **Đã khôi phục & tạo module** (`modules/NhacCuaTui.sgmodule`): pattern bao quát `api|api-beta.nhaccuatui.com` user/profile/vip, script unlock VIP các trường phổ biến, ép HTTPS/timeout. |
 
@@ -108,10 +109,11 @@ Các file **vẫn không sao chép** (không liên quan Locket/Shadowrocket core
 
 Các URL Rewrite chặn popup dạng `/(click\|redirect\|track\|go\|out\|visit\|landing)?url=` cùng MITM cho host quảng cáo của repo gốc cũng không được sao chép vì cần MITM mở rộng và dễ chặn nhầm; thay bằng block domain ở trên.
 
-## Cập nhật / cache
+## Kiểm tra & cập nhật / cache
 
-- Khi sửa script, tăng số `?v=YYYYMMDD` trong các dòng `script-path` để Shadowrocket tải bản mới.
-- jsDelivr có thể cache vài giờ; có thể purge nhanh tại `https://purge.jsdelivr.net/gh/phannaman/ios-module@main/`.
+- Chạy `node scripts/verify.mjs` trước khi push để kiểm tra cú pháp toàn bộ `.js`, lint `.conf`/`.sgmodule` (Header Rewrite, MITM, `requires-body=true`), và chạy unit test trên Node VM.
+- Khi sửa script, tăng `?v=YYYYMMDD` trong `script-path` và `#!url` để Shadowrocket tải bản mới.
+- Cloudflare Pages (`ios-module.pages.dev`) cập nhật ngay sau khi deploy; với jsDelivr có thể purge tại `https://purge.jsdelivr.net/gh/phannaman/ios-module@main/`.
 - Nếu module không nhận script mới: xóa module cũ và cài lại từ link trên.
 
 ## Ghi công

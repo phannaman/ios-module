@@ -1,11 +1,11 @@
 #!name=SNOW / Epik VIP
-#!desc=Mở khóa gói VIP SNOW và Epik trên Shadowrocket.
+#!desc=Má»Ÿ khÃ³a gÃ³i VIP SNOW vÃ  Epik trÃªn Shadowrocket.
 #!author=phannaman
 #!homepage=https://github.com/phannaman/ios-module
-#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/Snow.sgmodule
+#!url=https://ios-module.pages.dev/modules/Snow.sgmodule
 
 [Script]
-Snow = type=http-response,pattern=^https?:\/\/user-snow-api\.snow\.me\/v\d\/purchase\/subscription\/subscriber\/status,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/Snow.js?v=20261217,requires-body=true,max-size=-1,timeout=60
+Snow = type=http-response,pattern=^https?:\/\/user-snow-api\.snow\.me\/v\d\/purchase\/subscription\/subscriber\/status,script-path=https://ios-module.pages.dev/js/Snow.js?v=20261221,requires-body=true,max-size=-1,timeout=60
 
 [MITM]
 hostname = %APPEND% user-snow-api.snow.me

@@ -1,11 +1,11 @@
 #!name=Camera360 VIP
-#!desc=Mở khóa Camera360 VIP và ẩn quảng cáo trên Shadowrocket.
+#!desc=Má»Ÿ khÃ³a Camera360 VIP vÃ  áº©n quáº£ng cÃ¡o trÃªn Shadowrocket.
 #!author=phannaman
 #!homepage=https://github.com/phannaman/ios-module
-#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/Camera360.sgmodule
+#!url=https://ios-module.pages.dev/modules/Camera360.sgmodule
 
 [Script]
-Camera360 = type=http-response,pattern=^https?:\/\/.*\.camera360\.com\/(api\/(order\/purchase|iap\/check-receipt)|v\d\/operational-positions),script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/Camera360.js?v=20261217,requires-body=true,max-size=3145728,timeout=60,script-update-interval=0
+Camera360 = type=http-response,pattern=^https?:\/\/.*\.camera360\.com\/(api\/(order\/purchase|iap\/check-receipt)|v\d\/operational-positions),script-path=https://ios-module.pages.dev/js/Camera360.js?v=20261221,requires-body=true,max-size=3145728,timeout=60,script-update-interval=0
 
 [MITM]
 hostname = %APPEND% *.camera360.com

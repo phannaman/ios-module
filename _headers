@@ -8,7 +8,7 @@
   Cache-Control: public, max-age=300
   Access-Control-Allow-Origin: *
 
-/modules/*.sgmodule
+/modules/*
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=300
   Access-Control-Allow-Origin: *

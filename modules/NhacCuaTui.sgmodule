@@ -1,10 +1,10 @@
 #!name=NhacCuaTui VIP Unlock
-#!desc=Mở khóa VIP NhacCuaTui (có thể cần điều chỉnh pattern nếu API thay đổi).
+#!desc=Má»Ÿ khÃ³a VIP NhacCuaTui (cÃ³ thá»ƒ cáº§n Ä‘iá»u chá»‰nh pattern náº¿u API thay Ä‘á»•i).
 #!homepage=https://github.com/phannaman/ios-module
-#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/NhacCuaTui.sgmodule
+#!url=https://ios-module.pages.dev/modules/NhacCuaTui.sgmodule
 
 [Script]
-NhacCuaTui_VIP = type=http-response,pattern=^https?:\/\/(api|api-beta)\.nhaccuatui\.com\/.*(user|profile|vip|account|member).*$,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/nhaccuatui.js?v=20261217,requires-body=true,timeout=10
+NhacCuaTui_VIP = type=http-response,pattern=^https?:\/\/(api|api-beta)\.nhaccuatui\.com\/.*(user|profile|vip|account|member).*$,script-path=https://ios-module.pages.dev/js/nhaccuatui.js?v=20261221,requires-body=true,timeout=10
 
 [MITM]
 hostname = %APPEND% api.nhaccuatui.com, api-beta.nhaccuatui.com

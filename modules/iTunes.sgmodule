@@ -1,11 +1,11 @@
-#!name=iTunes Receipt (tùy chọn)
-#!desc=Script verifyReceipt cho iTunes. CẢNH BÁO: có thể gây lỗi đăng nhập App Store; chỉ bật khi thật sự cần.
+#!name=iTunes Receipt (tÃ¹y chá»n)
+#!desc=Script verifyReceipt cho iTunes. Cáº¢NH BÃO: cÃ³ thá»ƒ gÃ¢y lá»—i Ä‘Äƒng nháº­p App Store; chá»‰ báº­t khi tháº­t sá»± cáº§n.
 #!author=phannaman
 #!homepage=https://github.com/phannaman/ios-module
-#!url=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/modules/iTunes.sgmodule
+#!url=https://ios-module.pages.dev/modules/iTunes.sgmodule
 
 [Script]
-iTunes = type=http-response,pattern=^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$,script-path=https://cdn.jsdelivr.net/gh/phannaman/ios-module@main/js/iTunes.js?v=20261217,requires-body=true,max-size=-1,timeout=60
+iTunes = type=http-response,pattern=^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$,script-path=https://ios-module.pages.dev/js/iTunes.js?v=20261221,requires-body=true,max-size=-1,timeout=60
 
 [MITM]
 hostname = %APPEND% buy.itunes.apple.com
