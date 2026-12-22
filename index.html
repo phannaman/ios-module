@@ -3,69 +3,763 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>iOS Module · Shadowrocket</title>
+  <title>iOS Module Hub · Shadowrocket</title>
+  <meta name="description" content="Kho Module & Config Shadowrocket cho iOS: Locket Gold VIP, YouTube, Spotify, Meitu, Camera360, kèm hướng dẫn 8 bước có ảnh.">
+  <meta name="theme-color" content="#090D14">
   <link rel="icon" type="image/webp" href="./assets/img/shadowrocket.webp">
   <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f8fafc; padding: 24px 16px 48px; }
-    .wrap { max-width: 680px; margin: 0 auto; }
-    .hero { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-    .hero-icon { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: #fff; padding: 3px; border: 1px solid #334155; }
-    h1 { font-size: 1.5rem; margin: 0; }
-    h3 { font-size: 1.05rem; margin: 24px 0 12px; color: #cbd5e1; }
-    p { color: #94a3b8; line-height: 1.55; margin: 0 0 18px; }
-    .notice { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; margin-bottom: 18px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
-    .card h2 { font-size: 1rem; margin: 0 0 4px; }
-    .card .desc { font-size: 12.5px; color: #94a3b8; margin-bottom: 8px; }
-    .url { font-family: ui-monospace, monospace; font-size: 12px; color: #cbd5e1; word-break: break-all; background: #0f172a; padding: 8px 10px; border-radius: 8px; margin: 8px 0 12px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    a.btn, button.btn { display: inline-block; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-decoration: none; border: none; cursor: pointer; font-family: inherit; }
-    .primary { background: #f59e0b; color: #0f172a; }
-    .secondary { background: #334155; color: #f8fafc; }
-    .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-    @media (max-width: 560px) { .guide-grid { grid-template-columns: 1fr; } }
-    .step-card { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .step-head { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; color: #e2e8f0; }
-    .step-num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 999px; background: #f59e0b; color: #0f172a; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
-    .step-thumb-btn { width: 100%; border: 1px dashed #475569; border-radius: 10px; background: #1e293b; padding: 4px; cursor: zoom-in; overflow: hidden; transition: border-color .15s; }
-    .step-thumb-btn:hover { border-color: #f59e0b; }
+    :root {
+      color-scheme: dark;
+      --bg: #090D14;
+      --surface: rgba(19, 27, 42, 0.78);
+      --surface-strong: rgba(24, 34, 53, 0.94);
+      --surface-inset: rgba(9, 13, 20, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(245, 158, 11, 0.42);
+      --text: #F8FAFC;
+      --text-soft: #94A3B8;
+      --text-muted: #64748B;
+      --accent: #F59E0B;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-ink: #0F172A;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 18px 46px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px 16px 64px;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 75% 45% at 12% 0%, rgba(245, 158, 11, 0.12), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 92% 15%, rgba(56, 189, 248, 0.08), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 50% 100%, rgba(245, 158, 11, 0.07), transparent 65%),
+        var(--bg);
+    }
+
+    .bg-scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+      opacity: 0.35;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* Sticky Top Navigation */
+    .top-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #fff;
+      padding: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .nav-pill:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: var(--border-hi);
+    }
+
+    .nav-pill:active { transform: scale(0.97); }
+    .nav-pill.accent {
+      background: var(--accent-soft);
+      border-color: var(--border-hi);
+      color: #FCD34D;
+    }
+
+    /* In-App Browser Safari Alert */
+    .browser-alert {
+      display: none;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #FDE68A;
+      font-size: 13px;
+      line-height: 1.5;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.08);
+    }
+
+    .browser-alert-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .browser-alert-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Hero Header */
+    .hero-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .hero-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      object-fit: cover;
+      background: #fff;
+      padding: 3px;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.18);
+      flex-shrink: 0;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #FBBF24;
+      margin-bottom: 3px;
+    }
+
+    .hero-card h1 {
+      font-size: clamp(1.35rem, 3.8vw, 1.75rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .hero-sub {
+      color: var(--text-soft);
+      font-size: 13.5px;
+      max-width: 65ch;
+      margin-bottom: 14px;
+    }
+
+    .notice {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #FDE68A;
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* Search & Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background: var(--surface-strong);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .chip-btn:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
+    .chip-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 22px 0 12px;
+    }
+
+    .section-head h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .section-count {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+
+    /* Card Grids */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .cards-grid.featured {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 620px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(245, 158, 11, 0.32);
+      background: var(--surface-strong);
+    }
+
+    .card.is-featured {
+      border-color: rgba(245, 158, 11, 0.32);
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.88), rgba(19, 27, 42, 0.92));
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .card h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .type-badge {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #CBD5E1;
+      font-family: ui-monospace, monospace;
+    }
+
+    .card.is-featured .type-badge {
+      background: var(--accent-soft);
+      color: #FCD34D;
+    }
+
+    .card .desc {
+      font-size: 12.5px;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #CBD5E1;
+      word-break: break-all;
+      background: var(--surface-inset);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    a.btn, button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    a.btn:active, button.btn:active { transform: scale(0.97); }
+    a.btn:focus-visible, button.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .primary {
+      background: linear-gradient(135deg, #FBBF24, #F59E0B);
+      color: var(--accent-ink);
+      flex: 1;
+      min-width: 155px;
+    }
+
+    .secondary {
+      background: rgba(51, 65, 85, 0.72);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .secondary:hover { background: rgba(71, 85, 105, 0.85); }
+
+    .empty-msg {
+      display: none;
+      text-align: center;
+      padding: 28px 16px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    /* 8-Step Visual Guide */
+    .guide-card {
+      margin-top: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 580px) {
+      .guide-grid { grid-template-columns: 1fr; }
+    }
+
+    .step-card {
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #E2E8F0;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 800;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .step-thumb-btn {
+      width: 100%;
+      border: 1px dashed #475569;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.7);
+      padding: 4px;
+      cursor: zoom-in;
+      overflow: hidden;
+      margin-top: auto;
+      transition: border-color 0.15s ease;
+    }
+
+    .step-thumb-btn:hover { border-color: var(--accent); }
     .step-thumb-btn img { width: 100%; height: 210px; object-fit: contain; display: block; border-radius: 7px; }
-    .step-hint { font-size: 11px; color: #94a3b8; text-align: center; display: block; padding-top: 3px; }
-    .appstore-link { color: #fbbf24; font-weight: 600; text-decoration: underline; }
-    .lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.9); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .step-hint { font-size: 11px; color: var(--text-soft); text-align: center; display: block; padding-top: 4px; }
+    .appstore-link { color: #FBBF24; font-weight: 700; text-decoration: underline; }
+
+    /* Lightbox & Update Modals */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(2, 6, 23, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
     .lightbox.open { display: flex; }
-    .lightbox-inner { position: relative; max-width: 720px; width: 100%; background: #1e293b; border: 1px solid #475569; border-radius: 16px; padding: 14px; }
-    .lightbox-cap { font-size: 13px; color: #f8fafc; margin-bottom: 10px; padding-right: 34px; line-height: 1.45; }
-    .lightbox-img { width: 100%; max-height: 72vh; object-fit: contain; border-radius: 10px; background: #0f172a; display: block; }
-    .lightbox-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 999px; border: none; background: #334155; color: #f8fafc; font-size: 18px; cursor: pointer; line-height: 1; }
-    .lightbox-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
-    .lightbox-count { font-size: 12px; color: #94a3b8; }
+
+    .lightbox-inner {
+      position: relative;
+      max-width: 720px;
+      width: 100%;
+      background: #141D2F;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .lightbox-cap {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+      padding-right: 38px;
+      line-height: 1.45;
+    }
+
+    .lightbox-img {
+      width: 100%;
+      max-height: 70dvh;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #090D14;
+      display: block;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .lightbox-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .lightbox-count {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-soft);
+    }
+
+    .notice-box {
+      max-width: 440px;
+      padding: 20px;
+    }
+
+    .notice-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #FCD34D;
+      margin-bottom: 8px;
+    }
+
+    .notice-body {
+      margin: 12px 0 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.6;
+    }
+
+    .notice-body ul { padding-left: 18px; margin-top: 6px; }
+    .notice-body li { margin: 4px 0; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 300;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-hi);
+      color: #FCD34D;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
   </style>
 </head>
 <body>
+  <div class="bg-scene" aria-hidden="true"></div>
+
   <div class="wrap">
-    <div class="hero">
-      <img class="hero-icon" src="./assets/img/shadowrocket.webp" alt="Shadowrocket icon">
-      <h1>Shadowrocket Modules</h1>
-    </div>
-    <p>Cài đặt nhanh trên iPhone (Safari). Luôn bật <strong>HTTPS Decryption</strong> và tin cậy CA Certificate trong <em>Cài đặt iPhone → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</em> trước khi bật VPN.</p>
-    <div class="notice">
-      <strong>Lưu ý:</strong> Không bật đồng thời DNS profile (NextDNS) và Shadowrocket VPN/MITM để tránh xung đột. Máy yếu/RAM thấp nên ưu tiên cài module riêng từng app.
-    </div>
-    <div id="mainList"></div>
+    <header class="top-bar">
+      <a href="#top" class="brand">
+        <img class="brand-icon" src="./assets/img/shadowrocket.webp" alt="Shadowrocket">
+        <span class="brand-name">iOS Module Hub</span>
+      </a>
+      <nav class="top-nav" aria-label="Điều hướng nhanh">
+        <a href="#visualGuide" class="nav-pill">8 bước cài</a>
+        <button type="button" class="nav-pill accent" id="openNoticeBtn">Cập nhật</button>
+      </nav>
+    </header>
 
-    <div class="card" id="visualGuide">
-      <h2>Hướng dẫn cài đặt Shadowrocket chi tiết (8 bước kèm ảnh)</h2>
-      <div class="desc">Bấm vào từng ảnh để phóng to xem chi tiết thao tác trên iPhone.</div>
+    <div id="browserAlert" class="browser-alert" role="status">
+      <div class="browser-alert-row">
+        <div>
+          <strong>Bạn đang mở qua trình duyệt trong app (Zalo / Messenger / TikTok...):</strong> Hãy mở trang này bằng <strong>Safari</strong> trên iPhone để cài module vào Shadowrocket không bị lỗi.
+        </div>
+        <button type="button" class="browser-alert-btn" id="copySafariUrlBtn">Copy link mở bằng Safari</button>
+      </div>
+    </div>
+
+    <section class="hero-card" id="top">
+      <div class="hero-top">
+        <img class="hero-icon" src="./assets/img/shadowrocket.webp" alt="Shadowrocket Icon">
+        <div>
+          <span class="hero-kicker">Shadowrocket · iOS MITM</span>
+          <h1>Kho Module &amp; Config Tự Động</h1>
+        </div>
+      </div>
+      <p class="hero-sub">Cài trực tiếp một chạm trên Safari. Luôn bật <strong>Giải mã HTTPS</strong> và tin cậy CA Certificate trong <em>Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</em> trước khi bật VPN.</p>
+      <div class="notice">
+        <strong>Lưu ý quan trọng:</strong> Không bật đồng thời DNS NextDNS và Shadowrocket VPN/MITM để tránh xung đột. iPhone RAM thấp nên chọn module riêng từng app thay vì gộp toàn bộ.
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input type="search" id="moduleSearch" class="search-input" placeholder="Tìm nhanh module (Locket, YouTube, Spotify, Meitu...)" autocomplete="off">
+      </div>
+      <div class="filter-chips" role="tablist" aria-label="Lọc nhóm module">
+        <button type="button" class="chip-btn active" data-filter="all">Tất cả</button>
+        <button type="button" class="chip-btn" data-filter="locket">Locket Gold</button>
+        <button type="button" class="chip-btn" data-filter="media">Giải trí &amp; Ảnh</button>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>Gói Chính Khuyên Dùng</h2>
+      <span class="section-count" id="mainCount">3 mục</span>
+    </div>
+    <div class="cards-grid featured" id="mainList"></div>
+
+    <div class="section-head">
+      <h2>Module Riêng Từng Ứng Dụng</h2>
+      <span class="section-count" id="standaloneCount">12 mục</span>
+    </div>
+    <div class="cards-grid" id="standaloneList"></div>
+    <div class="empty-msg" id="emptySearchMsg">Không tìm thấy module khớp với từ khóa vừa nhập.</div>
+
+    <section class="guide-card" id="visualGuide">
+      <div class="card-top">
+        <h2>Hướng dẫn cài Shadowrocket chi tiết (8 bước kèm ảnh)</h2>
+        <span class="type-badge">iPhone Guide</span>
+      </div>
+      <p class="desc">Bấm vào từng ảnh minh họa để phóng to xem rõ thao tác trên iPhone.</p>
       <div class="guide-grid" id="guideStepsGrid"></div>
-    </div>
+    </section>
 
-    <h3>Module riêng từng ứng dụng (12 module)</h3>
-    <div id="standaloneList"></div>
+    <p class="footer">iOS Module Hub · Tối ưu cho Safari &amp; Shadowrocket</p>
   </div>
 
+  <!-- Lightbox Modal cho 8 bước ảnh -->
   <div class="lightbox" id="stepLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh hướng dẫn">
     <div class="lightbox-inner">
       <button type="button" class="lightbox-close" id="lbClose" aria-label="Đóng">&times;</button>
@@ -74,69 +768,157 @@
       <div class="lightbox-nav">
         <button type="button" class="btn secondary" id="lbPrev">&larr; Bước trước</button>
         <span class="lightbox-count" id="lbCounter">1 / 8</span>
-        <button type="button" class="btn primary" id="lbNext">Bước sau &rarr;</button>
+        <button type="button" class="btn primary" id="lbNext" style="flex:0; min-width:auto;">Bước sau &rarr;</button>
       </div>
     </div>
   </div>
+
+  <!-- Update Notice Modal -->
+  <div class="lightbox" id="siteNoticeModal" role="dialog" aria-modal="true" aria-label="Thông báo cập nhật">
+    <div class="lightbox-inner notice-box">
+      <button type="button" class="lightbox-close" id="noticeCloseBtn" aria-label="Đóng">&times;</button>
+      <span class="notice-badge">Cập nhật mới</span>
+      <h2 style="font-size:1.1rem;">Tối ưu tốc độ Locket &amp; Bộ ảnh 8 bước</h2>
+      <div class="notice-body">
+        <ul>
+          <li>Tăng tốc AI &amp; cắt lỗi lặp 5 phút cho `LocketGold` khi dùng với Worker `fast=1`.</li>
+          <li>Hạ kích thước upload dư thừa giúp Locket trên iPhone nhẹ RAM hơn và đỡ nóng máy.</li>
+          <li>Bổ sung đầy đủ 8 bước ảnh cài đặt Shadowrocket + cảnh báo mở đúng Safari.</li>
+        </ul>
+      </div>
+      <button type="button" class="btn primary" id="noticeOkBtn" style="width:100%;">Đã hiểu · Bắt đầu dùng</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">Đã sao chép</div>
+
   <script>
     const origin = window.location.origin;
+    const NOTICE_VERSION = '20261222-ui';
+    const NOTICE_STORAGE_KEY = 'ios_module_notice_seen_' + NOTICE_VERSION;
+
     const mainItems = [
-      { title: 'Locket Gold VIP (Module riêng)', desc: 'Mở khóa Locket Gold, badge, AI moments, video 60s & Remote Config.', path: '/modules/LocketGold.sgmodule', type: 'module' },
-      { title: 'All In One (Module tổng hợp)', desc: 'Full 18+ app (Locket, YouTube, Spotify, VSCO, PicsArt, Meitu, Camera360, SODA...) + chặn quảng cáo.', path: '/All_In_One.sgmodule', type: 'module' },
-      { title: 'All In One (Config đầy đủ)', desc: 'Cấu hình Shadowrocket hoàn chỉnh gồm DNS, Rule chặn quảng cáo và toàn bộ Script.', path: '/All_In_One.conf', type: 'config' }
-    ];
-    const standaloneItems = [
-      { title: 'YouTube Premium', desc: 'Chặn quảng cáo, PiP, phát nền, lyrics & phụ đề tiếng Việt.', path: '/modules/YouTube.sgmodule', type: 'module' },
-      { title: 'Spotify Premium', desc: 'Mở khóa tính năng Spotify Premium.', path: '/modules/Spotify.sgmodule', type: 'module' },
-      { title: 'Meitu XiuXiu VIP', desc: 'Mở khóa tính năng VIP Meitu.', path: '/modules/Meitu.sgmodule', type: 'module' },
-      { title: 'BeautyPlus VIP', desc: 'Mở khóa tính năng VIP BeautyPlus.', path: '/modules/BeautyPlus.sgmodule', type: 'module' },
-      { title: 'SNOW / Epik VIP', desc: 'Mở khóa gói VIP SNOW và Epik.', path: '/modules/Snow.sgmodule', type: 'module' },
-      { title: 'SODA VIP', desc: 'Mở khóa gói VIP SODA.', path: '/modules/SODA.sgmodule', type: 'module' },
-      { title: 'Camera360 VIP', desc: 'Mở khóa Camera360 VIP và ẩn quảng cáo.', path: '/modules/Camera360.sgmodule', type: 'module' },
-      { title: 'Duolingo Super', desc: 'Mở khóa Super Duolingo.', path: '/modules/Duolingo.sgmodule', type: 'module' },
-      { title: 'NhacCuaTui VIP', desc: 'Mở khóa tài khoản VIP NhacCuaTui.', path: '/modules/NhacCuaTui.sgmodule', type: 'module' },
-      { title: 'iTunes Receipt (Tùy chọn)', desc: 'Mở khóa verifyReceipt iTunes (cẩn trọng khi đăng nhập App Store).', path: '/modules/iTunes.sgmodule', type: 'module' },
-      { title: 'iOS Location Spoofer (Tùy chọn)', desc: 'Giả lập vị trí GPS hệ thống cho iPhone.', path: '/modules/ios-location-spoofer.sgmodule', type: 'module' },
-      { title: 'Locket Gold VIP (Bản độc lập)', desc: 'Link dự phòng cho module Locket Gold riêng.', path: '/modules/LocketGold.sgmodule', type: 'module' }
+      { title: 'Locket Gold VIP (Module riêng)', desc: 'Mở khóa Locket Gold, huy hiệu badge, AI moments, video 60s & Remote Config.', path: '/modules/LocketGold.sgmodule', type: 'module', cat: 'locket' },
+      { title: 'All In One (Module tổng hợp)', desc: 'Full 18+ app (Locket, YouTube, Spotify, VSCO, PicsArt, Meitu, Camera360, SODA...) + chặn quảng cáo.', path: '/All_In_One.sgmodule', type: 'module', cat: 'locket' },
+      { title: 'All In One (Config đầy đủ)', desc: 'Cấu hình Shadowrocket hoàn chỉnh gồm DNS, Rule chặn quảng cáo và toàn bộ Script.', path: '/All_In_One.conf', type: 'config', cat: 'locket' }
     ];
 
-    function copyText(text, btn) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
+    const standaloneItems = [
+      { title: 'YouTube Premium', desc: 'Chặn quảng cáo, PiP, phát nền, lyrics & phụ đề tiếng Việt.', path: '/modules/YouTube.sgmodule', type: 'module', cat: 'media' },
+      { title: 'Spotify Premium', desc: 'Mở khóa tính năng Spotify Premium.', path: '/modules/Spotify.sgmodule', type: 'module', cat: 'media' },
+      { title: 'Meitu XiuXiu VIP', desc: 'Mở khóa tính năng VIP Meitu.', path: '/modules/Meitu.sgmodule', type: 'module', cat: 'media' },
+      { title: 'BeautyPlus VIP', desc: 'Mở khóa tính năng VIP BeautyPlus.', path: '/modules/BeautyPlus.sgmodule', type: 'module', cat: 'media' },
+      { title: 'SNOW / Epik VIP', desc: 'Mở khóa gói VIP SNOW và Epik.', path: '/modules/Snow.sgmodule', type: 'module', cat: 'media' },
+      { title: 'SODA VIP', desc: 'Mở khóa gói VIP SODA.', path: '/modules/SODA.sgmodule', type: 'module', cat: 'media' },
+      { title: 'Camera360 VIP', desc: 'Mở khóa Camera360 VIP và ẩn quảng cáo.', path: '/modules/Camera360.sgmodule', type: 'module', cat: 'media' },
+      { title: 'Duolingo Super', desc: 'Mở khóa Super Duolingo.', path: '/modules/Duolingo.sgmodule', type: 'module', cat: 'media' },
+      { title: 'NhacCuaTui VIP', desc: 'Mở khóa tài khoản VIP NhacCuaTui.', path: '/modules/NhacCuaTui.sgmodule', type: 'module', cat: 'media' },
+      { title: 'iTunes Receipt (Tùy chọn)', desc: 'Mở khóa verifyReceipt iTunes (cẩn trọng khi đăng nhập App Store).', path: '/modules/iTunes.sgmodule', type: 'module', cat: 'media' },
+      { title: 'iOS Location Spoofer (Tùy chọn)', desc: 'Giả lập vị trí GPS hệ thống cho iPhone.', path: '/modules/ios-location-spoofer.sgmodule', type: 'module', cat: 'media' },
+      { title: 'Locket Gold VIP (Bản độc lập)', desc: 'Link dự phòng cho module Locket Gold riêng.', path: '/modules/LocketGold.sgmodule', type: 'module', cat: 'locket' }
+    ];
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function copyText(text, btn, okMsg) {
+      const doneUi = () => {
+        showToast(okMsg || 'Đã sao chép link');
+        if (btn) {
+          const orig = btn.dataset.origLabel || btn.textContent;
+          btn.dataset.origLabel = orig;
           btn.textContent = 'Đã copy';
-          setTimeout(() => { btn.textContent = 'Copy link'; }, 1800);
-        });
+          setTimeout(() => { btn.textContent = orig; }, 1600);
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(doneUi).catch(() => window.prompt('Copy link:', text));
       } else {
         window.prompt('Copy link:', text);
       }
     }
 
-    function renderGroup(targetId, items) {
+    (function detectInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isInApp = /FBAN|FBAV|Messenger|Zalo|Telegram|Line|Instagram|BytedanceWebview|musical_ly|TikTok/i.test(ua);
+      const isAltBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+      const box = document.getElementById('browserAlert');
+      if (box && isIOS && (isInApp || isAltBrowser)) {
+        box.style.display = 'block';
+      }
+      const copyBtn = document.getElementById('copySafariUrlBtn');
+      if (copyBtn) {
+        copyBtn.onclick = () => copyText(window.location.href, copyBtn, 'Đã copy link — dán vào Safari để cài');
+      }
+    })();
+
+    let activeCategory = 'all';
+    function renderFilteredLists() {
+      const q = (document.getElementById('moduleSearch')?.value || '').trim().toLowerCase();
+      const filterFn = (item) => {
+        const catOk = activeCategory === 'all' || item.cat === activeCategory;
+        const textOk = !q || item.title.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || item.path.toLowerCase().includes(q);
+        return catOk && textOk;
+      };
+      const mainShown = renderGroup('mainList', mainItems.filter(filterFn), true);
+      const standShown = renderGroup('standaloneList', standaloneItems.filter(filterFn), false);
+      const mainCountEl = document.getElementById('mainCount');
+      const standCountEl = document.getElementById('standaloneCount');
+      const emptyEl = document.getElementById('emptySearchMsg');
+      if (mainCountEl) mainCountEl.textContent = mainShown + ' mục';
+      if (standCountEl) standCountEl.textContent = standShown + ' mục';
+      if (emptyEl) emptyEl.style.display = (mainShown + standShown === 0) ? 'block' : 'none';
+    }
+
+    function renderGroup(targetId, items, isFeatured) {
       const container = document.getElementById(targetId);
+      if (!container) return 0;
+      container.innerHTML = '';
       items.forEach(item => {
         const full = origin + item.path;
         const scheme = item.type === 'module'
           ? 'shadowrocket://install?module=' + encodeURIComponent(full)
           : 'shadowrocket://config/add/' + full;
-        const card = document.createElement('div');
-        card.className = 'card';
+        const card = document.createElement('article');
+        card.className = 'card' + (isFeatured ? ' is-featured' : '');
         card.innerHTML = `
-          <h2>${item.title}</h2>
-          <div class="desc">${item.desc}</div>
-          <div class="url">${full}</div>
+          <div>
+            <div class="card-top">
+              <h3>${item.title}</h3>
+              <span class="type-badge">${item.type === 'config' ? '.conf' : '.sgmodule'}</span>
+            </div>
+            <div class="desc">${item.desc}</div>
+            <div class="url">${full}</div>
+          </div>
           <div class="actions">
             <a class="btn primary" href="${scheme}">Mở trong Shadowrocket</a>
             <button type="button" class="btn secondary">Copy link</button>
           </div>
         `;
         const btn = card.querySelector('button');
-        btn.onclick = () => copyText(full, btn);
+        btn.onclick = () => copyText(full, btn, 'Đã copy link module');
         container.appendChild(card);
       });
+      return items.length;
     }
 
-    renderGroup('mainList', mainItems);
-    renderGroup('standaloneList', standaloneItems);
+    document.getElementById('moduleSearch')?.addEventListener('input', renderFilteredLists);
+    document.querySelectorAll('.chip-btn').forEach(btn => {
+      btn.onclick = () => {
+        activeCategory = btn.dataset.filter || 'all';
+        document.querySelectorAll('.chip-btn').forEach(c => c.classList.toggle('active', c === btn));
+        renderFilteredLists();
+      };
+    });
+    renderFilteredLists();
 
     const guideSteps = [
       {
@@ -234,11 +1016,38 @@
     lbEl.addEventListener('click', (e) => {
       if (e.target === lbEl) closeStepLightbox();
     });
+
+    const noticeEl = document.getElementById('siteNoticeModal');
+    function openNoticeModal(force) {
+      if (!noticeEl) return;
+      if (!force) {
+        try {
+          if (localStorage.getItem(NOTICE_STORAGE_KEY) === '1') return;
+        } catch (e) {}
+      }
+      noticeEl.classList.add('open');
+    }
+    function closeNoticeModal() {
+      if (!noticeEl) return;
+      noticeEl.classList.remove('open');
+      try { localStorage.setItem(NOTICE_STORAGE_KEY, '1'); } catch (e) {}
+    }
+
+    document.getElementById('openNoticeBtn').onclick = () => openNoticeModal(true);
+    document.getElementById('noticeCloseBtn').onclick = closeNoticeModal;
+    document.getElementById('noticeOkBtn').onclick = closeNoticeModal;
+    noticeEl.addEventListener('click', (e) => {
+      if (e.target === noticeEl) closeNoticeModal();
+    });
+
     document.addEventListener('keydown', (e) => {
-      if (!lbEl.classList.contains('open')) return;
-      if (e.key === 'Escape') closeStepLightbox();
-      else if (e.key === 'ArrowLeft') openStepLightbox(lbIndex - 1);
-      else if (e.key === 'ArrowRight') openStepLightbox(lbIndex + 1);
+      if (lbEl.classList.contains('open')) {
+        if (e.key === 'Escape') closeStepLightbox();
+        else if (e.key === 'ArrowLeft') openStepLightbox(lbIndex - 1);
+        else if (e.key === 'ArrowRight') openStepLightbox(lbIndex + 1);
+      } else if (noticeEl.classList.contains('open') && e.key === 'Escape') {
+        closeNoticeModal();
+      }
     });
   </script>
 </body>
