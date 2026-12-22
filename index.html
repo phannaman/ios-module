@@ -507,6 +507,65 @@
       color: var(--text);
     }
 
+    .guide-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0 10px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--border-subtle);
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .guide-tab-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .guide-tab-btn.active {
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .guide-compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 580px) {
+      .guide-compare { grid-template-columns: 1fr; }
+    }
+
+    .guide-compare-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-soft);
+    }
+
+    .guide-compare-box strong { color: var(--text); }
+    .guide-compare-box.is-selected {
+      background: rgba(0, 122, 255, 0.07);
+      border-color: rgba(0, 122, 255, 0.25);
+    }
+
     .guide-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -775,9 +834,24 @@
     <section class="guide-card" id="visualGuide">
       <div class="card-top">
         <h2>Hướng dẫn cài Shadowrocket chi tiết (8 bước kèm ảnh)</h2>
-        <span class="type-badge">iPhone Guide</span>
+        <span class="type-badge" id="guideModeBadge">.sgmodule</span>
       </div>
-      <p class="desc">Bấm vào từng ảnh minh họa để phóng to xem rõ thao tác trên iPhone.</p>
+      <p class="desc">Chọn đúng loại bạn cài để xem trình tự đối xứng từng bước (bấm vào ảnh để phóng to):</p>
+
+      <div class="guide-tabs" role="tablist" aria-label="Chọn hướng dẫn theo loại file">
+        <button type="button" class="guide-tab-btn active" data-guide-mode="sgmodule">Cách 1: Cài Module (.sgmodule) · Khuyên dùng</button>
+        <button type="button" class="guide-tab-btn" data-guide-mode="conf">Cách 2: Cài Config (.conf) · Trọn gói</button>
+      </div>
+
+      <div class="guide-compare">
+        <div class="guide-compare-box is-selected" id="cmpBoxSg">
+          <strong>Module (<code>.sgmodule</code>):</strong> Bước 3 giữ nguyên <strong><code>default.conf</code></strong> &amp; bật module trong <strong>Modules</strong>. Bước 4 bấm <strong>(i)</strong> cạnh <strong><code>default.conf</code></strong> để bật HTTPS Decryption.
+        </div>
+        <div class="guide-compare-box" id="cmpBoxConf">
+          <strong>Config (<code>.conf</code>):</strong> Bước 3 chọn <strong>Sử dụng Config</strong> lên file <code>.conf</code> vừa tải. Bước 4 bấm <strong>(i)</strong> cạnh chính file <code>.conf</code> đó để bật HTTPS Decryption.
+        </div>
+      </div>
+
       <div class="guide-grid" id="guideStepsGrid"></div>
     </section>
 
@@ -945,56 +1019,112 @@
     });
     renderFilteredLists();
 
-    const guideSteps = [
+    const sgmoduleSteps = [
       {
         num: 1,
         img: './assets/steps/step1.jpg',
-        html: 'Tải ứng dụng <a class="appstore-link" href="https://apps.apple.com/app/id932747118" target="_blank" rel="noopener noreferrer">Shadowrocket trên App Store</a> về iPhone trước khi cấu hình.',
-        caption: 'Bước 1: Tải Shadowrocket chính chủ từ App Store.'
+        html: 'Tải ứng dụng <a class="appstore-link" href="https://apps.apple.com/app/id932747118" target="_blank" rel="noopener noreferrer">Shadowrocket trên App Store</a> về iPhone trước khi cài module.',
+        caption: 'Module · Bước 1: Tải Shadowrocket chính chủ từ App Store.'
       },
       {
         num: 2,
         img: './assets/steps/step2.jpg',
-        html: 'Bấm <strong>Mở trong Shadowrocket</strong> ở thẻ module hoặc config phía trên (hoặc bấm <strong>Copy link</strong> dán thủ công vào tab <strong>Cấu hình</strong> / <strong>Modules</strong>).',
-        caption: 'Bước 2: Bấm Mở trong Shadowrocket để nhập cấu hình / module.'
+        html: 'Bấm <strong>Mở trong Shadowrocket</strong> ở thẻ <code>.sgmodule</code> phía trên (như <code>LocketGold.sgmodule</code> hoặc <code>All_In_One.sgmodule</code>) &rarr; bấm Lưu/Cài.',
+        caption: 'Module · Bước 2: Bấm Mở trong Shadowrocket để nạp .sgmodule.'
       },
       {
         num: 3,
-        img: './assets/steps/step3.jpg',
-        html: 'Nếu dùng file <code>.conf</code>, chọn file vừa tải trong tab <strong>Cấu hình</strong> &rarr; bấm <strong>Sử dụng Config</strong>. (Nếu cài <code>.sgmodule</code>, kiểm tra trong mục <strong>Modules</strong> đã bật gạt xanh).',
-        caption: 'Bước 3: Chọn Sử dụng Config (hoặc bật Module đã cài).'
+        img: './assets/steps/sg_step3.jpg',
+        html: 'Mở tab <strong>Config &rarr; Modules</strong> kiểm tra module đã có dấu tick xanh, và ở ngoài tab <strong>Config</strong> đảm bảo đang tick <strong><code>default.conf</code></strong> (khác biệt với cài <code>.conf</code>).',
+        caption: 'Module · Bước 3: Kiểm tra Module đã tick xanh & giữ Config ở default.conf.'
       },
       {
         num: 4,
-        img: './assets/steps/step4.jpg',
-        html: 'Bấm biểu tượng chữ <strong>(i)</strong> bên cạnh cấu hình đang dùng &rarr; chọn <strong>Giải mã HTTPS</strong> &rarr; gạt bật <strong>Giải mã HTTPS</strong>.',
-        caption: 'Bước 4: Vào (i) -> Giải mã HTTPS và gạt bật lên.'
+        img: './assets/steps/sg_step4.jpg',
+        html: 'Bấm chữ <strong>(i)</strong> bên cạnh <strong><code>default.conf</code></strong> &rarr; vào <strong>HTTPS Decryption</strong> &rarr; gạt bật <strong>HTTPS Decryption</strong> (nếu đã có CA sẽ hiện <em>Trusted by System</em>).',
+        caption: 'Module · Bước 4: Bấm (i) ở default.conf -> bật HTTPS Decryption.'
       },
       {
         num: 5,
-        img: './assets/steps/step5.jpg',
-        html: 'Vào mục <strong>Chứng chỉ</strong> &rarr; chọn <strong>Tạo Chứng chỉ CA mới</strong> &rarr; <strong>Cài đặt Chứng chỉ CA vào Hệ thống</strong> &rarr; bấm <strong>Cho phép</strong>.',
-        caption: 'Bước 5: Tạo chứng chỉ CA mới và cài đặt vào hệ thống.'
+        img: './assets/steps/sg_step5.jpg',
+        html: 'Nếu chưa có chứng chỉ, bấm dòng <strong>Certificate</strong> &rarr; chọn <strong>Generate A New CA Certificate</strong> &rarr; <strong>Cài đặt Chứng chỉ CA vào Hệ thống</strong> &rarr; <strong>Cho phép</strong>.',
+        caption: 'Module · Bước 5: Tạo chứng chỉ CA mới và cài đặt vào hệ thống.'
       },
       {
         num: 6,
         img: './assets/steps/step6.jpg',
-        html: 'Mở <strong>Cài đặt (iPhone)</strong> &rarr; <strong>Cài đặt chung</strong> &rarr; <strong>Quản lý VPN &amp; Thiết bị</strong> &rarr; chọn hồ sơ <strong>Shadowrocket</strong> vừa tải về &rarr; bấm <strong>Cài đặt</strong>.',
-        caption: 'Bước 6: Cài đặt hồ sơ chứng chỉ trong Cài đặt iPhone.'
+        html: 'Mở <strong>Cài đặt (iPhone)</strong> &rarr; <strong>Cài đặt chung</strong> &rarr; <strong>Quản lý VPN &amp; Thiết bị</strong> &rarr; chọn hồ sơ <strong>Shadowrocket</strong> vừa tải &rarr; bấm <strong>Cài đặt</strong>.',
+        caption: 'Module · Bước 6: Cài đặt hồ sơ chứng chỉ trong Cài đặt iPhone.'
       },
       {
         num: 7,
         img: './assets/steps/step7.jpg',
         html: 'Vào lại <strong>Cài đặt chung</strong> &rarr; <strong>Giới thiệu</strong> &rarr; kéo xuống <strong>Cài đặt tin cậy chứng nhận</strong> &rarr; gạt bật tin cậy đầy đủ cho <strong>Shadowrocket</strong> &rarr; <strong>Tiếp tục</strong>.',
-        caption: 'Bước 7: Bật tin cậy đầy đủ chứng chỉ gốc Shadowrocket.'
+        caption: 'Module · Bước 7: Bật tin cậy đầy đủ chứng chỉ gốc Shadowrocket.'
+      },
+      {
+        num: 8,
+        img: './assets/steps/sg_step8.jpg',
+        html: 'Quay lại tab <strong>Home</strong> trong <strong>Shadowrocket</strong> &rarr; gạt bật công tắc <strong>Connected</strong> đến khi thấy chữ <strong>VPN</strong> xuất hiện ở góc trên màn hình.',
+        caption: 'Module · Bước 8: Bật Connected trong Shadowrocket và kiểm tra icon VPN.'
+      }
+    ];
+
+    const confSteps = [
+      {
+        num: 1,
+        img: './assets/steps/step1.jpg',
+        html: 'Tải ứng dụng <a class="appstore-link" href="https://apps.apple.com/app/id932747118" target="_blank" rel="noopener noreferrer">Shadowrocket trên App Store</a> về iPhone trước khi cấu hình.',
+        caption: 'Config · Bước 1: Tải Shadowrocket chính chủ từ App Store.'
+      },
+      {
+        num: 2,
+        img: './assets/steps/step2.jpg',
+        html: 'Bấm <strong>Mở trong Shadowrocket</strong> ở thẻ <code>All_In_One.conf</code> (hoặc <strong>Copy link</strong> rồi dán thủ công vào tab <strong>Cấu hình / Config</strong>).',
+        caption: 'Config · Bước 2: Bấm Mở trong Shadowrocket để nhập file .conf.'
+      },
+      {
+        num: 3,
+        img: './assets/steps/step3.jpg',
+        html: 'Chạm vào file <code>All_In_One.conf</code> vừa tải trong tab <strong>Cấu hình</strong> &rarr; chọn <strong>Sử dụng Config</strong> (dấu tick xanh chuyển từ <code>default.conf</code> sang file mới).',
+        caption: 'Config · Bước 3: Chọn Sử dụng Config cho file .conf vừa tải.'
+      },
+      {
+        num: 4,
+        img: './assets/steps/step4.jpg',
+        html: 'Bấm biểu tượng chữ <strong>(i)</strong> bên cạnh file <code>.conf</code> đang dùng &rarr; chọn <strong>Giải mã HTTPS</strong> &rarr; gạt bật <strong>Giải mã HTTPS</strong>.',
+        caption: 'Config · Bước 4: Bấm (i) cạnh file .conf -> Giải mã HTTPS và gạt bật lên.'
+      },
+      {
+        num: 5,
+        img: './assets/steps/step5.jpg',
+        html: 'Vào mục <strong>Chứng chỉ</strong> &rarr; chọn <strong>Tạo Chứng chỉ CA mới</strong> &rarr; <strong>Cài đặt Chứng chỉ CA vào Hệ thống</strong> &rarr; bấm <strong>Cho phép</strong>.',
+        caption: 'Config · Bước 5: Tạo chứng chỉ CA mới và cài đặt vào hệ thống.'
+      },
+      {
+        num: 6,
+        img: './assets/steps/step6.jpg',
+        html: 'Mở <strong>Cài đặt (iPhone)</strong> &rarr; <strong>Cài đặt chung</strong> &rarr; <strong>Quản lý VPN &amp; Thiết bị</strong> &rarr; chọn hồ sơ <strong>Shadowrocket</strong> vừa tải &rarr; bấm <strong>Cài đặt</strong>.',
+        caption: 'Config · Bước 6: Cài đặt hồ sơ chứng chỉ trong Cài đặt iPhone.'
+      },
+      {
+        num: 7,
+        img: './assets/steps/step7.jpg',
+        html: 'Vào lại <strong>Cài đặt chung</strong> &rarr; <strong>Giới thiệu</strong> &rarr; kéo xuống <strong>Cài đặt tin cậy chứng nhận</strong> &rarr; gạt bật tin cậy đầy đủ cho <strong>Shadowrocket</strong> &rarr; <strong>Tiếp tục</strong>.',
+        caption: 'Config · Bước 7: Bật tin cậy đầy đủ chứng chỉ gốc Shadowrocket.'
       },
       {
         num: 8,
         img: './assets/steps/step8.jpg',
         html: 'Quay lại màn hình chính <strong>Shadowrocket</strong> &rarr; gạt bật công tắc <strong>Kết nối</strong> đến khi thấy chữ <strong>VPN</strong> xuất hiện ở góc trên màn hình.',
-        caption: 'Bước 8: Bật kết nối VPN Shadowrocket và kiểm tra icon VPN.'
+        caption: 'Config · Bước 8: Bật kết nối VPN Shadowrocket và kiểm tra icon VPN.'
       }
     ];
+
+    let activeGuideMode = 'sgmodule';
+    function getActiveGuideSteps() {
+      return activeGuideMode === 'conf' ? confSteps : sgmoduleSteps;
+    }
 
     const guideGrid = document.getElementById('guideStepsGrid');
     const lbEl = document.getElementById('stepLightbox');
@@ -1004,12 +1134,13 @@
     let lbIndex = 0;
 
     function openStepLightbox(idx) {
-      lbIndex = (idx + guideSteps.length) % guideSteps.length;
-      const item = guideSteps[lbIndex];
+      const list = getActiveGuideSteps();
+      lbIndex = (idx + list.length) % list.length;
+      const item = list[lbIndex];
       lbImg.src = item.img;
       lbImg.alt = item.caption;
       lbCaption.textContent = item.caption;
-      lbCounter.textContent = (lbIndex + 1) + ' / ' + guideSteps.length;
+      lbCounter.textContent = (lbIndex + 1) + ' / ' + list.length;
       lbEl.classList.add('open');
     }
 
@@ -1018,22 +1149,39 @@
       lbImg.src = '';
     }
 
-    guideSteps.forEach((step, idx) => {
-      const card = document.createElement('div');
-      card.className = 'step-card';
-      card.innerHTML = `
-        <div class="step-head">
-          <span class="step-num">${step.num}</span>
-          <div>${step.html}</div>
-        </div>
-        <button type="button" class="step-thumb-btn" aria-label="Phóng to ${step.caption}">
-          <img src="${step.img}" alt="${step.caption}" loading="lazy">
-          <span class="step-hint">Bấm vào ảnh để phóng to (${step.num}/${guideSteps.length})</span>
-        </button>
-      `;
-      card.querySelector('.step-thumb-btn').onclick = () => openStepLightbox(idx);
-      guideGrid.appendChild(card);
+    function renderGuideGrid() {
+      const list = getActiveGuideSteps();
+      guideGrid.innerHTML = '';
+      list.forEach((step, idx) => {
+        const card = document.createElement('div');
+        card.className = 'step-card';
+        card.innerHTML = `
+          <div class="step-head">
+            <span class="step-num">${step.num}</span>
+            <div>${step.html}</div>
+          </div>
+          <button type="button" class="step-thumb-btn" aria-label="Phóng to ${step.caption}">
+            <img src="${step.img}" alt="${step.caption}" loading="lazy">
+            <span class="step-hint">Bấm vào ảnh để phóng to (${step.num}/${list.length})</span>
+          </button>
+        `;
+        card.querySelector('.step-thumb-btn').onclick = () => openStepLightbox(idx);
+        guideGrid.appendChild(card);
+      });
+      const badge = document.getElementById('guideModeBadge');
+      if (badge) badge.textContent = activeGuideMode === 'conf' ? '.conf' : '.sgmodule';
+      document.getElementById('cmpBoxSg')?.classList.toggle('is-selected', activeGuideMode === 'sgmodule');
+      document.getElementById('cmpBoxConf')?.classList.toggle('is-selected', activeGuideMode === 'conf');
+    }
+
+    document.querySelectorAll('.guide-tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        activeGuideMode = btn.dataset.guideMode === 'conf' ? 'conf' : 'sgmodule';
+        document.querySelectorAll('.guide-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderGuideGrid();
+      };
     });
+    renderGuideGrid();
 
     document.getElementById('lbClose').onclick = closeStepLightbox;
     document.getElementById('lbPrev').onclick = () => openStepLightbox(lbIndex - 1);
