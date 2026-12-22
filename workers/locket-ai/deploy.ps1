@@ -2,6 +2,17 @@
 $env:npm_config_loglevel = "error"
 Set-Location $PSScriptRoot
 
+$toolDir = Join-Path $env:LOCALAPPDATA "locket-wrangler"
+$wranglerBin = Join-Path $toolDir "node_modules\.bin\wrangler.cmd"
+if (-not (Test-Path -LiteralPath $wranglerBin)) {
+    Write-Host "Dang cai dat wrangler vao $toolDir..." -ForegroundColor Cyan
+    New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+    & npm install --prefix $toolDir --no-save wrangler 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $wranglerBin)) {
+        throw "Khong cai dat duoc wrangler CLI."
+    }
+}
+
 function Invoke-Wrangler {
     param(
         [string[]]$CmdArgs,
@@ -14,9 +25,9 @@ function Invoke-Wrangler {
     try {
         if ($null -ne $StdinValue) {
             if ($Quiet) {
-                $StdinValue | & npx -y wrangler @CmdArgs 2>&1 | Out-Null
+                $StdinValue | & $wranglerBin @CmdArgs 2>&1 | Out-Null
             } else {
-                $StdinValue | & npx -y wrangler @CmdArgs 2>&1 | ForEach-Object {
+                $StdinValue | & $wranglerBin @CmdArgs 2>&1 | ForEach-Object {
                     $s = [string]$_
                     $lines += $s
                     Write-Host $s
@@ -24,9 +35,9 @@ function Invoke-Wrangler {
             }
         } else {
             if ($Quiet) {
-                & npx -y wrangler @CmdArgs 2>&1 | Out-Null
+                & $wranglerBin @CmdArgs 2>&1 | Out-Null
             } else {
-                & npx -y wrangler @CmdArgs 2>&1 | ForEach-Object {
+                & $wranglerBin @CmdArgs 2>&1 | ForEach-Object {
                     $s = [string]$_
                     $lines += $s
                     Write-Host $s
@@ -44,7 +55,7 @@ Write-Host "=== 1. Kiem tra dang nhap Cloudflare Wrangler ===" -ForegroundColor 
 $who = Invoke-Wrangler -CmdArgs @("whoami") -Quiet
 if ($who.Code -ne 0) {
     Write-Host "Chua dang nhap Cloudflare — dang mo trinh duyet de bam Allow..." -ForegroundColor Yellow
-    & npx -y wrangler login
+    & $wranglerBin login
     if ($LASTEXITCODE -ne 0) { throw "Dang nhap Cloudflare that bai." }
 } else {
     Write-Host "Da dang nhap Cloudflare OK." -ForegroundColor Green
