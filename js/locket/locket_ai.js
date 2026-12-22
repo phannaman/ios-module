@@ -12,7 +12,60 @@
  */
 
 const DEFAULT_AI_SERVER_URL = '';
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+const SEEN_UPLOADS_STORE_KEY = 'locket_ai_recent_uploads_v1';
+const SEEN_UPLOAD_TTL_MS = 90 * 1000;
+
+function extractUploadId(reqUrl) {
+  const m = String(reqUrl || '').match(/[?&]upload_id=([^&#]+)/i);
+  return m ? m[1] : '';
+}
+
+function readSeenUploads() {
+  try {
+    if (typeof $persistentStore !== 'undefined' && $persistentStore && typeof $persistentStore.read === 'function') {
+      const raw = $persistentStore.read(SEEN_UPLOADS_STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      }
+    }
+  } catch (e) {}
+  return {};
+}
+
+function wasUploadRecentlyProcessed(uploadId) {
+  if (!uploadId) return false;
+  const map = readSeenUploads();
+  const ts = Number(map[uploadId] || 0);
+  return ts > 0 && (Date.now() - ts) < SEEN_UPLOAD_TTL_MS;
+}
+
+function markUploadProcessed(uploadId) {
+  if (!uploadId) return;
+  try {
+    if (typeof $persistentStore === 'undefined' || !$persistentStore || typeof $persistentStore.write !== 'function') return;
+    const now = Date.now();
+    const map = readSeenUploads();
+    const next = {};
+    const keys = Object.keys(map);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if ((now - Number(map[k] || 0)) < SEEN_UPLOAD_TTL_MS) {
+        next[k] = map[k];
+      }
+    }
+    next[uploadId] = now;
+    const keepKeys = Object.keys(next);
+    if (keepKeys.length > 12) {
+      keepKeys.sort((a, b) => Number(next[a]) - Number(next[b]));
+      for (let i = 0; i < keepKeys.length - 12; i++) {
+        delete next[keepKeys[i]];
+      }
+    }
+    $persistentStore.write(JSON.stringify(next), SEEN_UPLOADS_STORE_KEY);
+  } catch (e) {}
+}
 
 function parseArgument(rawArg) {
   const out = {};
@@ -301,6 +354,11 @@ function buildUpdatedHeaders(origHeaders, newByteLength) {
 
   const headers = $request.headers || {};
   const contentType = getHeader(headers, 'Content-Type').split(';')[0].trim().toLowerCase();
+  if (contentType.startsWith('video/') || /\.(mp4|mov|m4v)(\?|$)/i.test(reqUrl)) {
+    $done({});
+    return;
+  }
+
   const uploadCmd = getHeader(headers, 'X-Goog-Upload-Command').trim().toLowerCase();
 
   // Nếu là Firebase Storage của Google, chỉ xử lý đúng bucket ảnh Locket khi đang finalize PUT
@@ -319,11 +377,6 @@ function buildUpdatedHeaders(origHeaders, newByteLength) {
     }
   }
 
-  if (contentType.startsWith('video/') || /\.(mp4|mov|m4v)(\?|$)/i.test(reqUrl)) {
-    $done({});
-    return;
-  }
-
   const bodyLen = typeof $request.body.byteLength === 'number'
     ? $request.body.byteLength
     : ($request.body.length || 0);
@@ -340,33 +393,38 @@ function buildUpdatedHeaders(origHeaders, newByteLength) {
     return;
   }
 
-  let uploadBody = $request.body;
-  let scrubbedLen = 0;
-  if (scrubEnabled && sendMime === 'image/jpeg') {
-    const scrubbed = scrubJpegExif($request.body);
-    if (scrubbed.changed && scrubbed.bytes) {
-      uploadBody = scrubbed.bytes;
-      scrubbedLen = scrubbed.bytes.byteLength;
+  function finishWithOptionalScrub() {
+    if (scrubEnabled && sendMime === 'image/jpeg') {
+      const scrubbed = scrubJpegExif($request.body);
+      if (scrubbed.changed && scrubbed.bytes) {
+        $done({
+          body: scrubbed.bytes,
+          headers: buildUpdatedHeaders(headers, scrubbed.bytes.byteLength),
+        });
+        return;
+      }
     }
+    $done({});
   }
 
   const style = String(args.style || '').trim().toLowerCase();
-  const aiOff = !hasWorkerTarget || style === 'off' || style === 'none' || style === 'original';
+  const uploadId = extractUploadId(reqUrl);
+  const isRetryUpload = wasUploadRecentlyProcessed(uploadId);
+  const aiOff = !hasWorkerTarget || style === 'off' || style === 'none' || style === 'original' || isRetryUpload;
 
   if (aiOff) {
-    if (scrubbedLen > 0) {
-      $done({
-        body: uploadBody,
-        headers: buildUpdatedHeaders(headers, scrubbedLen),
-      });
-      return;
-    }
-    $done({});
+    finishWithOptionalScrub();
     return;
+  }
+
+  // Đánh dấu upload_id trước khi gọi AI để nếu iOS NSURLSession retry giữa chừng không bị lặp 5 phút
+  if (uploadId) {
+    markUploadProcessed(uploadId);
   }
 
   const reqHeaders = {
     'Content-Type': sendMime,
+    'X-AI-Fast': '1',
   };
   if (args.token) {
     if (args.token.split('.').length === 3) {
@@ -387,16 +445,18 @@ function buildUpdatedHeaders(origHeaders, newByteLength) {
 
   let postUrl = target;
   if (style) {
-    const sep = postUrl.indexOf('?') === -1 ? '?' : '&';
-    postUrl += sep + 'style=' + encodeURIComponent(style);
+    postUrl += (postUrl.indexOf('?') === -1 ? '?' : '&') + 'style=' + encodeURIComponent(style);
+  }
+  if (postUrl.indexOf('fast=') === -1) {
+    postUrl += (postUrl.indexOf('?') === -1 ? '?' : '&') + 'fast=1';
   }
 
   $httpClient.post({
     url: postUrl,
-    body: uploadBody,
+    body: $request.body,
     headers: reqHeaders,
     'binary-mode': true,
-    timeout: 25,
+    timeout: 17,
   }, function (error, response, data) {
     if (!error && response) {
       const status = typeof response.status === 'number' ? response.status : (response.statusCode || 0);
@@ -411,13 +471,6 @@ function buildUpdatedHeaders(origHeaders, newByteLength) {
         return;
       }
     }
-    if (scrubbedLen > 0) {
-      $done({
-        body: uploadBody,
-        headers: buildUpdatedHeaders(headers, scrubbedLen),
-      });
-      return;
-    }
-    $done({});
+    finishWithOptionalScrub();
   });
 })();

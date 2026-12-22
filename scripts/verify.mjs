@@ -506,8 +506,38 @@ function assertEmptyDone(val, msg) {
     assert.ok(postedOpts && !postedOpts.headers.Authorization, 'locket_ai must never forward Firebase Authorization to Worker');
     assert.equal(postedOpts.headers['Content-Type'], 'image/jpeg', 'locket_ai must detect JPEG magic bytes from octet-stream');
     assert.ok(postedOpts.headers['X-Visitor-Token'], 'locket_ai must send X-Visitor-Token for 3-part visitor token');
+    assert.equal(postedOpts.headers['X-AI-Fast'], '1', 'locket_ai must send X-AI-Fast: 1 for mobile speed mode');
+    assert.ok(postedOpts.url.includes('fast=1'), 'locket_ai must append fast=1 query param');
     assert.equal(rFirebasePut.donePayload.body.byteLength, 256);
     assert.equal(rFirebasePut.donePayload.headers['Content-Length'], '256');
+
+    // Retry with same upload_id must bypass AI immediately (prevent 5-minute NSURLSession retry loop)
+    let retryPostCalls = 0;
+    const rRetrySkip = runScriptInVm('js/locket/locket_ai.js', {
+        Uint8Array,
+        ArrayBuffer,
+        $persistentStore: rFirebasePut.sandbox.$persistentStore,
+        $argument: 'url=https://ai.example.workers.dev/process&token=vis1.9999999999.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&style=y2k_photobooth',
+        $request: {
+            url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/test.jpeg?uploadType=resumable&upload_id=abc',
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/octet-stream',
+                'X-Goog-Upload-Command': 'upload, finalize',
+                'Content-Length': '128',
+            },
+            body: fakeJpeg,
+        },
+        $httpClient: {
+            post(_opts, cb) {
+                retryPostCalls++;
+                cb(null, { status: 200, headers: { 'Content-Type': 'image/png' } }, fakePngOut);
+            },
+        },
+        $response: undefined,
+    });
+    assert.equal(retryPostCalls, 0, 'locket_ai must NOT re-call Worker AI on duplicate upload_id retry');
+    assertEmptyDone(rRetrySkip.donePayload, 'Duplicate upload_id retry must pass through cleanly');
 
     const rStartSkip = runScriptInVm('js/locket/locket_ai.js', {
         Uint8Array,

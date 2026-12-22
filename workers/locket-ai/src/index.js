@@ -212,8 +212,7 @@ export function isQuotaOrRateError(status, message) {
 async function kvGetJson(env, key, memoryMap) {
   if (env.LOCKET_KV) {
     try {
-      const val = await env.LOCKET_KV.get(key, 'json');
-      if (val !== null && val !== undefined) return val;
+      return await env.LOCKET_KV.get(key, 'json');
     } catch {}
   }
   const mem = memoryMap.get(key);
@@ -313,13 +312,16 @@ export async function normalizeAiBinaryResult(res) {
   return { bytes, mime };
 }
 
-function buildFluxMultipartPayload(bytes, mime, prompt) {
+function buildFluxMultipartPayload(bytes, mime, prompt, dims) {
+  const width = String(dims?.width || 768);
+  const height = String(dims?.height || 1024);
+  const steps = String(dims?.steps || 4);
   const form = new FormData();
   form.append('prompt', prompt);
   form.append('input_image_0', new Blob([bytes], { type: mime }), mime === 'image/png' ? 'input.png' : 'input.jpg');
-  form.append('width', '768');
-  form.append('height', '1024');
-  form.append('steps', '4');
+  form.append('width', width);
+  form.append('height', height);
+  form.append('steps', steps);
   const tempResp = new Response(form);
   return {
     body: tempResp.body,
@@ -328,35 +330,58 @@ function buildFluxMultipartPayload(bytes, mime, prompt) {
   };
 }
 
-async function runCloudflareBindingModel(env, modelSpec, bytes, mime, prompt) {
+function withTimeout(promise, ms, label) {
+  let timerId = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      const err = new Error(`${label || 'provider'} timeout after ${ms}ms`);
+      err.status = 504;
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timerId !== null) clearTimeout(timerId);
+  });
+}
+
+async function runCloudflareBindingModel(env, modelSpec, bytes, mime, prompt, opts) {
   if (!env.AI || typeof env.AI.run !== 'function') {
     throw new Error('Workers AI binding missing');
   }
+  const timeoutMs = opts?.timeoutMs || 12000;
   if (modelSpec.kind === 'flux2') {
-    const mp = buildFluxMultipartPayload(bytes, mime, prompt);
-    const out = await env.AI.run(modelSpec.id, {
-      multipart: { body: mp.body, contentType: mp.contentType },
-    });
+    const mp = buildFluxMultipartPayload(bytes, mime, prompt, opts);
+    const out = await withTimeout(
+      env.AI.run(modelSpec.id, {
+        multipart: { body: mp.body, contentType: mp.contentType },
+      }),
+      timeoutMs,
+      modelSpec.id
+    );
     return normalizeAiBinaryResult(out);
   }
-  const out = await env.AI.run(modelSpec.id, {
-    prompt,
-    image: Array.from(bytes),
-    strength: 0.48,
-    guidance: 7.5,
-    num_steps: 20,
-  });
+  const out = await withTimeout(
+    env.AI.run(modelSpec.id, {
+      prompt,
+      image: Array.from(bytes),
+      strength: 0.48,
+      guidance: 7.5,
+      num_steps: opts?.fast ? 12 : 20,
+    }),
+    timeoutMs,
+    modelSpec.id
+  );
   return normalizeAiBinaryResult(out);
 }
 
-async function runCloudflareRestAccount(acct, modelSpec, bytes, mime, prompt) {
+async function runCloudflareRestAccount(acct, modelSpec, bytes, mime, prompt, opts) {
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(acct.accountId)}/ai/run/${modelSpec.id}`;
   const headers = {
     Authorization: `Bearer ${acct.apiToken}`,
   };
   let body;
   if (modelSpec.kind === 'flux2') {
-    const mp = buildFluxMultipartPayload(bytes, mime, prompt);
+    const mp = buildFluxMultipartPayload(bytes, mime, prompt, opts);
     body = mp.form;
   } else {
     headers['Content-Type'] = 'application/json';
@@ -365,10 +390,13 @@ async function runCloudflareRestAccount(acct, modelSpec, bytes, mime, prompt) {
       image: Array.from(bytes),
       strength: 0.48,
       guidance: 7.5,
-      num_steps: 20,
+      num_steps: opts?.fast ? 12 : 20,
     });
   }
-  const resp = await fetch(url, { method: 'POST', headers, body });
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(opts?.timeoutMs || 12000)
+    : undefined;
+  const resp = await fetch(url, { method: 'POST', headers, body, signal });
   if (!resp.ok) {
     const errText = await resp.text().catch(() => '');
     const err = new Error(`CF REST ${resp.status}: ${errText.slice(0, 120)}`);
@@ -412,7 +440,7 @@ async function createEphemeralImageUrl(env, reqUrl, bytes, mime) {
   };
 }
 
-async function runPollinationsModel(env, reqUrl, modelName, bytes, mime, prompt) {
+async function runPollinationsModel(env, reqUrl, modelName, bytes, mime, prompt, opts) {
   const temp = await createEphemeralImageUrl(env, reqUrl, bytes, mime);
   if (!temp) {
     throw new Error('Pollinations img2img requires LOCKET_KV');
@@ -420,15 +448,20 @@ async function runPollinationsModel(env, reqUrl, modelName, bytes, mime, prompt)
   try {
     const encodedPrompt = encodeURIComponent(prompt);
     const encodedImg = encodeURIComponent(temp.url);
+    const w = opts?.width || 768;
+    const h = opts?.height || 1024;
     const headers = {};
     let endpoint;
     if (env.POLLINATIONS_API_KEY) {
-      endpoint = `https://gen.pollinations.ai/image/${encodedPrompt}?model=${encodeURIComponent(modelName)}&image=${encodedImg}&width=768&height=1024&nologo=true`;
+      endpoint = `https://gen.pollinations.ai/image/${encodedPrompt}?model=${encodeURIComponent(modelName)}&image=${encodedImg}&width=${w}&height=${h}&nologo=true`;
       headers.Authorization = `Bearer ${env.POLLINATIONS_API_KEY}`;
     } else {
-      endpoint = `https://image.pollinations.ai/prompt/${encodedPrompt}?model=${encodeURIComponent(modelName)}&image=${encodedImg}&width=768&height=1024&nologo=true`;
+      endpoint = `https://image.pollinations.ai/prompt/${encodedPrompt}?model=${encodeURIComponent(modelName)}&image=${encodedImg}&width=${w}&height=${h}&nologo=true`;
     }
-    const resp = await fetch(endpoint, { method: 'GET', headers });
+    const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(opts?.timeoutMs || 12000)
+      : undefined;
+    const resp = await fetch(endpoint, { method: 'GET', headers, signal });
     if (!resp.ok) {
       const errText = await resp.text().catch(() => '');
       const err = new Error(`Pollinations ${resp.status}: ${errText.slice(0, 120)}`);
@@ -443,7 +476,7 @@ async function runPollinationsModel(env, reqUrl, modelName, bytes, mime, prompt)
   }
 }
 
-async function runCustomProvider(provider, bytes, mime, prompt) {
+async function runCustomProvider(provider, bytes, mime, prompt, opts) {
   const form = new FormData();
   form.append('prompt', prompt);
   form.append('image', new Blob([bytes], { type: mime }), mime === 'image/png' ? 'input.png' : 'input.jpg');
@@ -454,7 +487,10 @@ async function runCustomProvider(provider, bytes, mime, prompt) {
   if (provider.apiKey) {
     headers.Authorization = `Bearer ${provider.apiKey}`;
   }
-  const resp = await fetch(provider.url, { method: 'POST', headers, body: form });
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(opts?.timeoutMs || 12000)
+    : undefined;
+  const resp = await fetch(provider.url, { method: 'POST', headers, body: form, signal });
   if (!resp.ok) {
     const errText = await resp.text().catch(() => '');
     const err = new Error(`${provider.name || 'custom'} ${resp.status}: ${errText.slice(0, 120)}`);
@@ -476,7 +512,8 @@ export function buildProviderChain(env) {
         id: `cf-binding:${modelSpec.id}`,
         provider: 'cloudflare-ai',
         model: modelSpec.id,
-        execute: (bytes, mime, prompt) => runCloudflareBindingModel(env, modelSpec, bytes, mime, prompt),
+        heavy: modelSpec.id.includes('flux-2-dev') || modelSpec.kind === 'sd15',
+        execute: (bytes, mime, prompt, _reqUrl, opts) => runCloudflareBindingModel(env, modelSpec, bytes, mime, prompt, opts),
       });
     }
   }
@@ -488,7 +525,8 @@ export function buildProviderChain(env) {
         id: `cf-acct-${idx + 1}:${modelSpec.id}`,
         provider: `cloudflare-pool-${idx + 1}`,
         model: modelSpec.id,
-        execute: (bytes, mime, prompt) => runCloudflareRestAccount(acct, modelSpec, bytes, mime, prompt),
+        heavy: modelSpec.id.includes('flux-2-dev') || modelSpec.kind === 'sd15',
+        execute: (bytes, mime, prompt, _reqUrl, opts) => runCloudflareRestAccount(acct, modelSpec, bytes, mime, prompt, opts),
       });
     }
   });
@@ -498,7 +536,8 @@ export function buildProviderChain(env) {
         id: `pollinations:${pModel}`,
         provider: 'pollinations',
         model: pModel,
-        execute: (bytes, mime, prompt, reqUrl) => runPollinationsModel(env, reqUrl, pModel, bytes, mime, prompt),
+        heavy: false,
+        execute: (bytes, mime, prompt, reqUrl, opts) => runPollinationsModel(env, reqUrl, pModel, bytes, mime, prompt, opts),
       });
     }
   }
@@ -510,7 +549,8 @@ export function buildProviderChain(env) {
       id: `ext:${pname}`,
       provider: pname,
       model: String(prov.model || 'default'),
-      execute: (bytes, mime, prompt) => runCustomProvider(prov, bytes, mime, prompt),
+      heavy: false,
+      execute: (bytes, mime, prompt, _reqUrl, opts) => runCustomProvider(prov, bytes, mime, prompt, opts),
     });
   });
   return chain;
@@ -520,7 +560,7 @@ function corsHeaders(env) {
   return {
     'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-AI-Token, X-Visitor-Token, X-Admin-Token, X-AI-Style, X-AI-Prompt, X-Visitor-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, X-AI-Token, X-Visitor-Token, X-Admin-Token, X-AI-Style, X-AI-Prompt, X-Visitor-Id, X-AI-Fast',
   };
 }
 
@@ -731,15 +771,39 @@ export default {
         );
       }
 
+      const isFastMode = (url.searchParams.get('fast') === '1') || (request.headers.get('X-AI-Fast') === '1');
+      const totalBudgetMs = isFastMode ? 15000 : 22000;
+      const execOpts = {
+        fast: isFastMode,
+        width: isFastMode ? 512 : 768,
+        height: isFastMode ? 680 : 1024,
+        steps: 4,
+        timeoutMs: isFastMode ? 9500 : 14000,
+      };
+
       const chain = buildProviderChain(env);
       const failures = [];
       for (const node of chain) {
+        const elapsed = Date.now() - startedAt;
+        const remainingBudget = totalBudgetMs - elapsed;
+        if (remainingBudget < 2500) {
+          failures.push({ id: node.id, skipped: 'budget-exhausted' });
+          break;
+        }
+        if (isFastMode && node.heavy && elapsed > 4000) {
+          failures.push({ id: node.id, skipped: 'fast-skip-heavy' });
+          continue;
+        }
         if (await isInCooldown(env, node.id)) {
           failures.push({ id: node.id, skipped: 'cooldown' });
           continue;
         }
         try {
-          const result = await node.execute(bytes, mime, selectedStyle.prompt, request.url);
+          const perNodeOpts = {
+            ...execOpts,
+            timeoutMs: Math.min(execOpts.timeoutMs, remainingBudget - 500),
+          };
+          const result = await node.execute(bytes, mime, selectedStyle.prompt, request.url, perNodeOpts);
           if (result && result.bytes && result.mime) {
             return new Response(result.bytes, {
               status: 200,

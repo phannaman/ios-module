@@ -177,3 +177,35 @@ test('/process returns 503 X-AI-Fallback=original when all providers fail, and 2
   assert.equal(failRes.status, 503);
   assert.equal(failRes.headers.get('X-AI-Fallback'), 'original');
 });
+
+test('/process fast=1 uses compact 512x680 mobile dimensions for FLUX.2 models', async () => {
+  let seenWidth = null;
+  let seenHeight = null;
+  const env = {
+    AI_SHARED_TOKEN: 'secret-123',
+    LOCKET_KV: makeMockKv(),
+    AI: {
+      async run(_model, input) {
+        const bodyText = await new Response(input.multipart.body, {
+          headers: { 'content-type': input.multipart.contentType },
+        }).text();
+        const wm = bodyText.match(/name="width"\r\n\r\n(\d+)/);
+        const hm = bodyText.match(/name="height"\r\n\r\n(\d+)/);
+        seenWidth = wm ? wm[1] : null;
+        seenHeight = hm ? hm[1] : null;
+        return makeFakePng(200);
+      },
+    },
+  };
+  const res = await worker.fetch(
+    new Request('https://ai.example.workers.dev/process?style=anime_ghibli&fast=1', {
+      method: 'POST',
+      headers: { 'X-AI-Token': 'secret-123', 'X-Visitor-Id': 'fast_mob' },
+      body: makeFakeJpeg(),
+    }),
+    env
+  );
+  assert.equal(res.status, 200);
+  assert.equal(seenWidth, '512');
+  assert.equal(seenHeight, '680');
+});
