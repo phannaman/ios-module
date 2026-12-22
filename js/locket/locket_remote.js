@@ -2945,13 +2945,100 @@ const remoteEntries = {
   "onboarding_contact_permission_step": "true",
   "overlay_navigator_enabled": "true",
   "overlays_v2_config": "{\"suggestions_enabled\":true}",
-  "captions_enabled": "true"
+  "captions_enabled": "true",
+  "rewarded_referrals_popup_config": "",
+  "daily_reminder_config": ""
 };
+
+// Học từ morphe-app-patches (LocketRuntime / LocketMonthlyRewind):
+// 1. Gọt sạch giới hạn ngày/giờ khỏi mọi caption sự kiện (Holiday captions) để dùng quanh năm.
+const CAPTION_DATE_FIELDS = ['startDate', 'endDate', 'startAt', 'endAt', 'dailyStartHour', 'dailyEndHour'];
+function stripCaptionDateFields(catalog) {
+  if (!Array.isArray(catalog)) return [];
+  for (let s = 0; s < catalog.length; s++) {
+    const section = catalog[s];
+    if (!section || !Array.isArray(section.items)) continue;
+    for (let i = 0; i < section.items.length; i++) {
+      const item = section.items[i];
+      if (!item || typeof item !== 'object') continue;
+      for (let k = 0; k < CAPTION_DATE_FIELDS.length; k++) {
+        delete item[CAPTION_DATE_FIELDS[k]];
+      }
+    }
+  }
+  return catalog;
+}
+
+// 2. Sinh lịch Monthly Rewind 24/7 theo ngày trong tháng hiện tại (48..744 giờ).
+function buildMonthlyRewindScheduleJson(nowDate) {
+  const day = nowDate.getDate();
+  const clampedDay = Math.max(1, Math.min(31, day));
+  const closesHours = Math.min(744, Math.max(48, clampedDay * 24 + 24));
+  return JSON.stringify({
+    opens_hours_before_month_turn: 0,
+    closes_hours_after_month_turn: closesHours,
+    time_zone: 'current',
+    event_id_template: 'rewind_monthly_#month#_#year#',
+    prefetch_moments: false,
+    playback_config: {}
+  });
+}
+
+// 3. Catch-all tự mở các feature gate tương lai đang bị tắt, chừa ads/telemetry/debug/kill_switch/subscribe.
+const UNLOCK_ALL_SKIP_SUBSTRINGS = [
+  'ads', 'telemetry', 'analytics', 'tracking', 'reporting',
+  'debug', 'kill_switch', 'emergency', 'disabled', 'opt_out',
+  'subscribe_gold_button'
+];
+function shouldUnlockGatedKey(rawKey, value) {
+  if (typeof rawKey !== 'string' || (value !== 'false' && value !== '0')) return false;
+  const lower = rawKey.toLowerCase();
+  for (let i = 0; i < UNLOCK_ALL_SKIP_SUBSTRINGS.length; i++) {
+    if (lower.indexOf(UNLOCK_ALL_SKIP_SUBSTRINGS[i]) !== -1) return false;
+  }
+  return lower.indexOf('enabled') !== -1 || lower.indexOf('unlock') !== -1 || /_override$/.test(lower);
+}
+function unlockAllGatedEntries(entries) {
+  if (!entries || typeof entries !== 'object') return;
+  const keys = Object.keys(entries);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (shouldUnlockGatedKey(k, String(entries[k] ?? ''))) {
+      entries[k] = 'true';
+    }
+  }
+}
+
+function mergeOverlayCatalogs(baseCatalog, serverOverlayRaw) {
+  const merged = stripCaptionDateFields(baseCatalog.slice());
+  if (typeof serverOverlayRaw !== 'string' || !serverOverlayRaw.trim()) return merged;
+  try {
+    const serverCatalog = JSON.parse(serverOverlayRaw);
+    if (!Array.isArray(serverCatalog)) return merged;
+    const seenSections = new Set(merged.map((s) => (s && s.section ? String(s.section) : '')));
+    stripCaptionDateFields(serverCatalog);
+    for (let i = 0; i < serverCatalog.length; i++) {
+      const sec = serverCatalog[i];
+      if (!sec || typeof sec !== 'object') continue;
+      const name = sec.section ? String(sec.section) : '';
+      if (!name || !seenSections.has(name)) {
+        if (name) seenSections.add(name);
+        merged.push(sec);
+      }
+    }
+  } catch (e) {}
+  return merged;
+}
+
+unlockAllGatedEntries(obj.entries);
+
+const finalOverlayCatalog = mergeOverlayCatalogs(overlayItems, obj.entries['overlay_items']);
 
 // Gắn các phần cấu hình tùy biến vào Remote Config
 remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
 remoteEntries['overlay_dynamic_captions'] = JSON.stringify(overlayDynamicCaptions);
-remoteEntries['overlay_items'] = JSON.stringify(overlayItems);
+remoteEntries['overlay_items'] = JSON.stringify(finalOverlayCatalog);
+remoteEntries['widget_rewind_monthly_schedule'] = buildMonthlyRewindScheduleJson(new Date());
 
 // Hợp nhất giữ nguyên các key gốc khác từ server, chỉ áp dụng tập key Gold/AI/UI
 obj.entries = Object.assign({}, obj.entries, remoteEntries);

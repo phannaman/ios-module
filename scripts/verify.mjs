@@ -339,6 +339,26 @@ function assertEmptyDone(val, msg) {
         state: 'NO_CHANGE',
         entries: {
             existing_custom_flag: 'keep_me',
+            future_new_locket_feature_enabled: 'false',
+            future_vip_unlock: '0',
+            some_ads_enabled: 'false',
+            firebase_telemetry_enabled: 'false',
+            subscribe_gold_button_enabled: 'false',
+            emergency_kill_switch_enabled: 'false',
+            overlay_items: JSON.stringify([
+                {
+                    section: 'Holiday Special',
+                    items: [
+                        {
+                            overlay_id: 'caption:holiday_test',
+                            startDate: '2025-12-01',
+                            endDate: '2025-12-31',
+                            dailyStartHour: 8,
+                            dailyEndHour: 20,
+                        },
+                    ],
+                },
+            ]),
         },
     });
     const rLocket = runScriptInVm('js/locket/locket_remote.js', {
@@ -352,6 +372,25 @@ function assertEmptyDone(val, msg) {
     assert.equal(out.state, 'UPDATE');
     assert.equal(out.entries.existing_custom_flag, 'keep_me');
     assert.ok(Object.keys(out.entries).length >= 221, `Expected >=221 remote entries, got ${Object.keys(out.entries).length}`);
+    assert.equal(out.entries.future_new_locket_feature_enabled, 'true', 'unlockAllGated must enable unseen *_enabled keys');
+    assert.equal(out.entries.future_vip_unlock, 'true', 'unlockAllGated must enable unseen *_unlock keys');
+    assert.equal(out.entries.some_ads_enabled, 'false', 'unlockAllGated must NEVER enable ads keys');
+    assert.equal(out.entries.firebase_telemetry_enabled, 'false', 'unlockAllGated must NEVER enable telemetry keys');
+    assert.equal(out.entries.subscribe_gold_button_enabled, 'false', 'unlockAllGated must NEVER enable subscribe_gold_button');
+    assert.equal(out.entries.emergency_kill_switch_enabled, 'false', 'unlockAllGated must NEVER enable kill_switch');
+
+    const rewindCfg = JSON.parse(out.entries.widget_rewind_monthly_schedule);
+    assert.equal(rewindCfg.opens_hours_before_month_turn, 0);
+    assert.ok(rewindCfg.closes_hours_after_month_turn >= 48 && rewindCfg.closes_hours_after_month_turn <= 744, 'Monthly Rewind schedule must cover current day');
+
+    const parsedOverlays = JSON.parse(out.entries.overlay_items);
+    const allOverlayItems = parsedOverlays.flatMap((sec) => Array.isArray(sec.items) ? sec.items : []);
+    assert.ok(allOverlayItems.some((i) => i.overlay_id === 'caption:holiday_test'), 'Server holiday sections must be preserved');
+    for (const item of allOverlayItems) {
+        for (const df of ['startDate', 'endDate', 'startAt', 'endAt', 'dailyStartHour', 'dailyEndHour']) {
+            assert.equal(Object.prototype.hasOwnProperty.call(item, df), false, `Caption ${item.overlay_id} must not expire (${df})`);
+        }
+    }
 
     const rOther = runScriptInVm('js/locket/locket_remote.js', {
         $request: {
@@ -502,6 +541,100 @@ function assertEmptyDone(val, msg) {
         $response: undefined,
     });
     assertEmptyDone(rFailFallback.donePayload, 'locket_ai must fall back to original photo ($done({})) on 503');
+
+    // Standalone EXIF/GPS scrub test: SOI + APP1("Exif..GPS_10.7_106.6") + SOF0 + SOS + EOI
+    const app1Payload = Buffer.from('Exif\0\0GPS_LAT_10.7769_LON_106.7009_iPhone18', 'ascii');
+    const app1Seg = Buffer.concat([
+        Buffer.from([0xff, 0xe1]),
+        Buffer.from([(app1Payload.length + 2) >> 8, (app1Payload.length + 2) & 0xff]),
+        app1Payload,
+    ]);
+    const comPayload = Buffer.from('SECRET_CAMERA_COMMENT', 'ascii');
+    const comSeg = Buffer.concat([
+        Buffer.from([0xff, 0xfe]),
+        Buffer.from([(comPayload.length + 2) >> 8, (comPayload.length + 2) & 0xff]),
+        comPayload,
+    ]);
+    const sofSeg = Buffer.from([0xff, 0xc0, 0x00, 0x04, 0x08, 0x01]);
+    const sosAndScan = Buffer.from([0xff, 0xda, 0x00, 0x03, 0x00, 0x11, 0x22, 0x33, 0xff, 0xd9]);
+    const jpegWithExif = new Uint8Array(Buffer.concat([Buffer.from([0xff, 0xd8]), app1Seg, comSeg, sofSeg, sosAndScan]));
+
+    const rScrubOnly = runScriptInVm('js/locket/locket_ai.js', {
+        Uint8Array,
+        ArrayBuffer,
+        $argument: 'scrub=1',
+        $request: {
+            url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/photo_private.jpeg?uploadType=resumable',
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/octet-stream',
+                'X-Goog-Upload-Command': 'upload, finalize',
+                'Content-Length': String(jpegWithExif.byteLength),
+            },
+            body: jpegWithExif,
+        },
+        $response: undefined,
+    });
+    assert.ok(rScrubOnly.donePayload.body instanceof Uint8Array, 'scrub=1 must return Uint8Array body even without AI url');
+    const scrubbedBuf = Buffer.from(rScrubOnly.donePayload.body);
+    assert.equal(scrubbedBuf[0], 0xff);
+    assert.equal(scrubbedBuf[1], 0xd8, 'Scrubbed JPEG must start with SOI FF D8');
+    assert.equal(scrubbedBuf[scrubbedBuf.length - 2], 0xff);
+    assert.equal(scrubbedBuf[scrubbedBuf.length - 1], 0xd9, 'Scrubbed JPEG must end with EOI FF D9');
+    assert.ok(!scrubbedBuf.toString('ascii').includes('GPS_LAT_10.7769'), 'Scrubbed JPEG must strip APP1 GPS metadata');
+    assert.ok(!scrubbedBuf.toString('ascii').includes('SECRET_CAMERA_COMMENT'), 'Scrubbed JPEG must strip COM comment');
+    assert.ok(scrubbedBuf.includes(sosAndScan), 'Scrubbed JPEG must preserve SOS + entropy stream verbatim');
+    assert.equal(rScrubOnly.donePayload.headers['Content-Length'], String(scrubbedBuf.length));
+
+    // Truncated JPEG must fallback safely ($done({}))
+    const badJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x05, 0x00, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47]);
+    const rBadScrub = runScriptInVm('js/locket/locket_ai.js', {
+        Uint8Array,
+        ArrayBuffer,
+        $argument: 'scrub=1',
+        $request: {
+            url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/bad.jpeg?uploadType=resumable',
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/octet-stream', 'X-Goog-Upload-Command': 'upload, finalize' },
+            body: badJpeg,
+        },
+        $response: undefined,
+    });
+    assertEmptyDone(rBadScrub.donePayload, 'Truncated JPEG must fail safe to original ($done({}))');
+
+    // Orientation preservation + GPS strip (APP1 TIFF BE Orientation=6 + trailing GPS string)
+    const oriApp1Body = Buffer.from([
+        0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+        0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08,
+        0x00, 0x01,
+        0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00,
+        ...Buffer.from('GPS_SECRET_COORD', 'ascii'),
+    ]);
+    const oriApp1Seg = Buffer.concat([
+        Buffer.from([0xff, 0xe1, (oriApp1Body.length + 2) >> 8, (oriApp1Body.length + 2) & 0xff]),
+        oriApp1Body,
+    ]);
+    const jpegWithOri = new Uint8Array(Buffer.concat([Buffer.from([0xff, 0xd8]), oriApp1Seg, sofSeg, sosAndScan]));
+    const rOriScrub = runScriptInVm('js/locket/locket_ai.js', {
+        Uint8Array,
+        ArrayBuffer,
+        $argument: 'scrub=1',
+        $request: {
+            url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/portrait.jpeg?uploadType=resumable',
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/octet-stream', 'X-Goog-Upload-Command': 'upload, finalize' },
+            body: jpegWithOri,
+        },
+        $response: undefined,
+    });
+    const oriOut = Buffer.from(rOriScrub.donePayload.body);
+    assert.ok(!oriOut.toString('ascii').includes('GPS_SECRET_COORD'), 'Orientation APP1 must strip trailing GPS data');
+    const app1Idx = oriOut.indexOf(Buffer.from([0xff, 0xe1]));
+    assert.ok(app1Idx > 0, 'Minimal Orientation APP1 must be preserved for portrait photos');
+    const app1SegLen = (oriOut[app1Idx + 2] << 8) | oriOut[app1Idx + 3];
+    assert.equal(app1SegLen, 34, 'Minimal Orientation APP1 segment length must equal 34 bytes');
+    assert.equal(oriOut[app1Idx + 29], 6, 'Preserved Orientation value must equal 6');
 }
 
 // 3e. revenuecat_request.js
