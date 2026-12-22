@@ -1,20 +1,60 @@
-﻿$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Continue"
+$env:npm_config_loglevel = "error"
 Set-Location $PSScriptRoot
 
+function Invoke-Wrangler {
+    param(
+        [string[]]$CmdArgs,
+        [string]$StdinValue = $null,
+        [switch]$Quiet
+    )
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $lines = @()
+    try {
+        if ($null -ne $StdinValue) {
+            if ($Quiet) {
+                $StdinValue | & npx -y wrangler @CmdArgs 2>&1 | Out-Null
+            } else {
+                $StdinValue | & npx -y wrangler @CmdArgs 2>&1 | ForEach-Object {
+                    $s = [string]$_
+                    $lines += $s
+                    Write-Host $s
+                }
+            }
+        } else {
+            if ($Quiet) {
+                & npx -y wrangler @CmdArgs 2>&1 | Out-Null
+            } else {
+                & npx -y wrangler @CmdArgs 2>&1 | ForEach-Object {
+                    $s = [string]$_
+                    $lines += $s
+                    Write-Host $s
+                }
+            }
+        }
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
+    return @{ Code = $code; Output = ($lines -join "`n") }
+}
+
 Write-Host "=== 1. Kiem tra dang nhap Cloudflare Wrangler ===" -ForegroundColor Cyan
-npx -y wrangler whoami 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) {
+$who = Invoke-Wrangler -CmdArgs @("whoami") -Quiet
+if ($who.Code -ne 0) {
     Write-Host "Chua dang nhap Cloudflare — dang mo trinh duyet de bam Allow..." -ForegroundColor Yellow
-    npx -y wrangler login
+    & npx -y wrangler login
     if ($LASTEXITCODE -ne 0) { throw "Dang nhap Cloudflare that bai." }
+} else {
+    Write-Host "Da dang nhap Cloudflare OK." -ForegroundColor Green
 }
 
 Write-Host "=== 2. Khoi tao KV LOCKET_KV (tu dong bo qua neu da co) ===" -ForegroundColor Cyan
 $toml = Get-Content -LiteralPath "wrangler.toml" -Raw -Encoding UTF8
 if ($toml -notmatch "LOCKET_KV") {
-    $kvOut = npx -y wrangler kv namespace create LOCKET_KV 2>&1 | Out-String
-    Write-Host $kvOut
-    if ($kvOut -match 'id\s*=\s*"([a-f0-9]+)"') {
+    $kvRes = Invoke-Wrangler -CmdArgs @("kv", "namespace", "create", "LOCKET_KV")
+    if ($kvRes.Output -match 'id\s*=\s*"([a-f0-9]+)"') {
         $kvId = $Matches[1]
         $kvBlock = "`r`n[[kv_namespaces]]`r`nbinding = `"LOCKET_KV`"`r`nid = `"$kvId`"`r`n"
         [System.IO.File]::WriteAllText((Join-Path $PSScriptRoot "wrangler.toml"), ($toml.TrimEnd() + "`r`n" + $kvBlock), (New-Object System.Text.UTF8Encoding($false)))
@@ -25,15 +65,12 @@ if ($toml -notmatch "LOCKET_KV") {
 }
 
 Write-Host "=== 3. Deploy Worker len Cloudflare (tao service & lay link .workers.dev) ===" -ForegroundColor Cyan
-$deployLines = @()
-npx -y wrangler deploy 2>&1 | ForEach-Object {
-    $deployLines += $_
-    Write-Host $_
+$deployRes = Invoke-Wrangler -CmdArgs @("deploy")
+if ($deployRes.Code -ne 0) {
+    throw "Deploy Worker that bai — kiem tra thong bao o tren."
 }
-if ($LASTEXITCODE -ne 0) { throw "Deploy Worker that bai — kiem tra thong bao o tren." }
-$deployOut = $deployLines -join "`n"
 $workerUrl = "https://locket-ai-gateway.<ten>.workers.dev"
-if ($deployOut -match "(https://[a-zA-Z0-9._-]+\.workers\.dev)") {
+if ($deployRes.Output -match "(https://[a-zA-Z0-9._-]+\.workers\.dev)") {
     $workerUrl = $Matches[1]
 }
 
@@ -47,10 +84,10 @@ function New-HexSecret {
 $sharedToken = New-HexSecret
 $adminToken = New-HexSecret
 
-$sharedToken | npx -y wrangler secret put AI_SHARED_TOKEN
-if ($LASTEXITCODE -ne 0) { throw "Khong dat duoc AI_SHARED_TOKEN" }
-$adminToken | npx -y wrangler secret put AI_ADMIN_TOKEN
-if ($LASTEXITCODE -ne 0) { throw "Khong dat duoc AI_ADMIN_TOKEN" }
+$s1 = Invoke-Wrangler -CmdArgs @("secret", "put", "AI_SHARED_TOKEN") -StdinValue $sharedToken
+if ($s1.Code -ne 0) { throw "Khong dat duoc AI_SHARED_TOKEN" }
+$s2 = Invoke-Wrangler -CmdArgs @("secret", "put", "AI_ADMIN_TOKEN") -StdinValue $adminToken
+if ($s2.Code -ne 0) { throw "Khong dat duoc AI_ADMIN_TOKEN" }
 
 Write-Host ""
 Write-Host "=== HOAN TAT! Copy dung 4 dong nay dan vao Render Environment (hoac config.local.php): ===" -ForegroundColor Green
