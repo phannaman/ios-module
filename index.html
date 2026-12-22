@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>iOS Module · Shadowrocket</title>
+  <link rel="icon" type="image/webp" href="./assets/img/shadowrocket.webp">
   <style>
     :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f8fafc; padding: 24px 16px 48px; }
-    .wrap { max-width: 620px; margin: 0 auto; }
-    h1 { font-size: 1.5rem; margin: 0 0 8px; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .hero { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .hero-icon { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: #fff; padding: 3px; border: 1px solid #334155; }
+    h1 { font-size: 1.5rem; margin: 0; }
     h3 { font-size: 1.05rem; margin: 24px 0 12px; color: #cbd5e1; }
     p { color: #94a3b8; line-height: 1.55; margin: 0 0 18px; }
     .notice { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; margin-bottom: 18px; }
@@ -17,21 +21,62 @@
     .card .desc { font-size: 12.5px; color: #94a3b8; margin-bottom: 8px; }
     .url { font-family: ui-monospace, monospace; font-size: 12px; color: #cbd5e1; word-break: break-all; background: #0f172a; padding: 8px 10px; border-radius: 8px; margin: 8px 0 12px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    a.btn, button.btn { display: inline-block; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-decoration: none; border: none; cursor: pointer; }
+    a.btn, button.btn { display: inline-block; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-decoration: none; border: none; cursor: pointer; font-family: inherit; }
     .primary { background: #f59e0b; color: #0f172a; }
     .secondary { background: #334155; color: #f8fafc; }
+    .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    @media (max-width: 560px) { .guide-grid { grid-template-columns: 1fr; } }
+    .step-card { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .step-head { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; color: #e2e8f0; }
+    .step-num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 999px; background: #f59e0b; color: #0f172a; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+    .step-thumb-btn { width: 100%; border: 1px dashed #475569; border-radius: 10px; background: #1e293b; padding: 4px; cursor: zoom-in; overflow: hidden; transition: border-color .15s; }
+    .step-thumb-btn:hover { border-color: #f59e0b; }
+    .step-thumb-btn img { width: 100%; height: 210px; object-fit: contain; display: block; border-radius: 7px; }
+    .step-hint { font-size: 11px; color: #94a3b8; text-align: center; display: block; padding-top: 3px; }
+    .appstore-link { color: #fbbf24; font-weight: 600; text-decoration: underline; }
+    .lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.9); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .lightbox.open { display: flex; }
+    .lightbox-inner { position: relative; max-width: 720px; width: 100%; background: #1e293b; border: 1px solid #475569; border-radius: 16px; padding: 14px; }
+    .lightbox-cap { font-size: 13px; color: #f8fafc; margin-bottom: 10px; padding-right: 34px; line-height: 1.45; }
+    .lightbox-img { width: 100%; max-height: 72vh; object-fit: contain; border-radius: 10px; background: #0f172a; display: block; }
+    .lightbox-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 999px; border: none; background: #334155; color: #f8fafc; font-size: 18px; cursor: pointer; line-height: 1; }
+    .lightbox-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+    .lightbox-count { font-size: 12px; color: #94a3b8; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>Shadowrocket Modules</h1>
+    <div class="hero">
+      <img class="hero-icon" src="./assets/img/shadowrocket.webp" alt="Shadowrocket icon">
+      <h1>Shadowrocket Modules</h1>
+    </div>
     <p>Cài đặt nhanh trên iPhone (Safari). Luôn bật <strong>HTTPS Decryption</strong> và tin cậy CA Certificate trong <em>Cài đặt iPhone → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</em> trước khi bật VPN.</p>
     <div class="notice">
       <strong>Lưu ý:</strong> Không bật đồng thời DNS profile (NextDNS) và Shadowrocket VPN/MITM để tránh xung đột. Máy yếu/RAM thấp nên ưu tiên cài module riêng từng app.
     </div>
     <div id="mainList"></div>
+
+    <div class="card" id="visualGuide">
+      <h2>Hướng dẫn cài đặt Shadowrocket chi tiết (8 bước kèm ảnh)</h2>
+      <div class="desc">Bấm vào từng ảnh để phóng to xem chi tiết thao tác trên iPhone.</div>
+      <div class="guide-grid" id="guideStepsGrid"></div>
+    </div>
+
     <h3>Module riêng từng ứng dụng (12 module)</h3>
     <div id="standaloneList"></div>
+  </div>
+
+  <div class="lightbox" id="stepLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh hướng dẫn">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lbClose" aria-label="Đóng">&times;</button>
+      <div class="lightbox-cap" id="lbCaption"></div>
+      <img class="lightbox-img" id="lbImg" src="" alt="Ảnh hướng dẫn Shadowrocket">
+      <div class="lightbox-nav">
+        <button type="button" class="btn secondary" id="lbPrev">&larr; Bước trước</button>
+        <span class="lightbox-count" id="lbCounter">1 / 8</span>
+        <button type="button" class="btn primary" id="lbNext">Bước sau &rarr;</button>
+      </div>
+    </div>
   </div>
   <script>
     const origin = window.location.origin;
@@ -92,6 +137,109 @@
 
     renderGroup('mainList', mainItems);
     renderGroup('standaloneList', standaloneItems);
+
+    const guideSteps = [
+      {
+        num: 1,
+        img: './assets/steps/step1.jpg',
+        html: 'Tải ứng dụng <a class="appstore-link" href="https://apps.apple.com/app/id932747118" target="_blank" rel="noopener noreferrer">Shadowrocket trên App Store</a> về iPhone trước khi cấu hình.',
+        caption: 'Bước 1: Tải Shadowrocket chính chủ từ App Store.'
+      },
+      {
+        num: 2,
+        img: './assets/steps/step2.jpg',
+        html: 'Bấm <strong>Mở trong Shadowrocket</strong> ở thẻ module hoặc config phía trên (hoặc bấm <strong>Copy link</strong> dán thủ công vào tab <strong>Cấu hình</strong> / <strong>Modules</strong>).',
+        caption: 'Bước 2: Bấm Mở trong Shadowrocket để nhập cấu hình / module.'
+      },
+      {
+        num: 3,
+        img: './assets/steps/step3.jpg',
+        html: 'Nếu dùng file <code>.conf</code>, chọn file vừa tải trong tab <strong>Cấu hình</strong> &rarr; bấm <strong>Sử dụng Config</strong>. (Nếu cài <code>.sgmodule</code>, kiểm tra trong mục <strong>Modules</strong> đã bật gạt xanh).',
+        caption: 'Bước 3: Chọn Sử dụng Config (hoặc bật Module đã cài).'
+      },
+      {
+        num: 4,
+        img: './assets/steps/step4.jpg',
+        html: 'Bấm biểu tượng chữ <strong>(i)</strong> bên cạnh cấu hình đang dùng &rarr; chọn <strong>Giải mã HTTPS</strong> &rarr; gạt bật <strong>Giải mã HTTPS</strong>.',
+        caption: 'Bước 4: Vào (i) -> Giải mã HTTPS và gạt bật lên.'
+      },
+      {
+        num: 5,
+        img: './assets/steps/step5.jpg',
+        html: 'Vào mục <strong>Chứng chỉ</strong> &rarr; chọn <strong>Tạo Chứng chỉ CA mới</strong> &rarr; <strong>Cài đặt Chứng chỉ CA vào Hệ thống</strong> &rarr; bấm <strong>Cho phép</strong>.',
+        caption: 'Bước 5: Tạo chứng chỉ CA mới và cài đặt vào hệ thống.'
+      },
+      {
+        num: 6,
+        img: './assets/steps/step6.jpg',
+        html: 'Mở <strong>Cài đặt (iPhone)</strong> &rarr; <strong>Cài đặt chung</strong> &rarr; <strong>Quản lý VPN &amp; Thiết bị</strong> &rarr; chọn hồ sơ <strong>Shadowrocket</strong> vừa tải về &rarr; bấm <strong>Cài đặt</strong>.',
+        caption: 'Bước 6: Cài đặt hồ sơ chứng chỉ trong Cài đặt iPhone.'
+      },
+      {
+        num: 7,
+        img: './assets/steps/step7.jpg',
+        html: 'Vào lại <strong>Cài đặt chung</strong> &rarr; <strong>Giới thiệu</strong> &rarr; kéo xuống <strong>Cài đặt tin cậy chứng nhận</strong> &rarr; gạt bật tin cậy đầy đủ cho <strong>Shadowrocket</strong> &rarr; <strong>Tiếp tục</strong>.',
+        caption: 'Bước 7: Bật tin cậy đầy đủ chứng chỉ gốc Shadowrocket.'
+      },
+      {
+        num: 8,
+        img: './assets/steps/step8.jpg',
+        html: 'Quay lại màn hình chính <strong>Shadowrocket</strong> &rarr; gạt bật công tắc <strong>Kết nối</strong> đến khi thấy chữ <strong>VPN</strong> xuất hiện ở góc trên màn hình.',
+        caption: 'Bước 8: Bật kết nối VPN Shadowrocket và kiểm tra icon VPN.'
+      }
+    ];
+
+    const guideGrid = document.getElementById('guideStepsGrid');
+    const lbEl = document.getElementById('stepLightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbCaption = document.getElementById('lbCaption');
+    const lbCounter = document.getElementById('lbCounter');
+    let lbIndex = 0;
+
+    function openStepLightbox(idx) {
+      lbIndex = (idx + guideSteps.length) % guideSteps.length;
+      const item = guideSteps[lbIndex];
+      lbImg.src = item.img;
+      lbImg.alt = item.caption;
+      lbCaption.textContent = item.caption;
+      lbCounter.textContent = (lbIndex + 1) + ' / ' + guideSteps.length;
+      lbEl.classList.add('open');
+    }
+
+    function closeStepLightbox() {
+      lbEl.classList.remove('open');
+      lbImg.src = '';
+    }
+
+    guideSteps.forEach((step, idx) => {
+      const card = document.createElement('div');
+      card.className = 'step-card';
+      card.innerHTML = `
+        <div class="step-head">
+          <span class="step-num">${step.num}</span>
+          <div>${step.html}</div>
+        </div>
+        <button type="button" class="step-thumb-btn" aria-label="Phóng to ${step.caption}">
+          <img src="${step.img}" alt="${step.caption}" loading="lazy">
+          <span class="step-hint">Bấm vào ảnh để phóng to (${step.num}/${guideSteps.length})</span>
+        </button>
+      `;
+      card.querySelector('.step-thumb-btn').onclick = () => openStepLightbox(idx);
+      guideGrid.appendChild(card);
+    });
+
+    document.getElementById('lbClose').onclick = closeStepLightbox;
+    document.getElementById('lbPrev').onclick = () => openStepLightbox(lbIndex - 1);
+    document.getElementById('lbNext').onclick = () => openStepLightbox(lbIndex + 1);
+    lbEl.addEventListener('click', (e) => {
+      if (e.target === lbEl) closeStepLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!lbEl.classList.contains('open')) return;
+      if (e.key === 'Escape') closeStepLightbox();
+      else if (e.key === 'ArrowLeft') openStepLightbox(lbIndex - 1);
+      else if (e.key === 'ArrowRight') openStepLightbox(lbIndex + 1);
+    });
   </script>
 </body>
 </html>
